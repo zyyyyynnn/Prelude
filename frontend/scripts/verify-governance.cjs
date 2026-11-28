@@ -55,7 +55,11 @@ function validateTitle(title) {
 }
 
 function isGitHubMergeCommit(title) {
-  return /^Merge [0-9a-f]{7,40} into [0-9a-f]{7,40}$/i.test(title.trim())
+  const subject = title.trim()
+  return (
+    /^Merge [0-9a-f]{7,40} into [0-9a-f]{7,40}$/i.test(subject) ||
+    /^Merge pull request #\d+ from [a-z0-9_.-]+\/[^\s]+$/i.test(subject)
+  )
 }
 
 function verifyCommits(baseRef = 'origin/main') {

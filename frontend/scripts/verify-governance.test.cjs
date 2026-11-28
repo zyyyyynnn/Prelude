@@ -68,6 +68,10 @@ test('identifies only GitHub pull request merge commits', () => {
     ),
     true,
   )
+  assert.equal(
+    isGitHubMergeCommit('Merge pull request #92 from zyyyyynnn/fix/ci-governance-closeout'),
+    true,
+  )
   assert.equal(isGitHubMergeCommit("Merge branch 'main' into feature"), false)
   assert.equal(isGitHubMergeCommit('fix(ci): handle merge commit titles'), false)
 })
