@@ -38,7 +38,7 @@ jobs:
           code_changed=false
           evidence_changed=false
           changed_files=$(mktemp)
-          if ! git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$changed_files"; then
+          if ! git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" > "$changed_files"; then
             echo "::error::Unable to classify pull request changes"
             exit 1
           fi
