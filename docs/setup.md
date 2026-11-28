@@ -87,13 +87,14 @@ git diff --check
 | Job                   | 依赖                                  | 执行顺序                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `detect`              | 无                                    | PR 使用 shell `git diff` 区分代码、Markdown/README/docs 与 `docs/screenshots/**` 证据；push 与手动运行始终按代码变更处理 |
-| `supply-chain`        | `detect` 为代码变更                  | checkout → Java 21/Node 24 → `npm ci` → 并行生成 runtime SBOM → Buildx Bake 并行构建前后端镜像并复用 GHA 层缓存 → 并行生成并双次校验 image SBOM → 许可证与 NOTICE 门禁 → 并行 Grype 扫描四份 SBOM → 上传证据与运行时镜像 |
+| `runtime-images`      | `detect` 为代码变更                  | checkout → Java 21/Node 24 → `npm ci` → 并行生成 runtime SBOM → Buildx Bake 并行构建前后端镜像并复用 GHA 层缓存 → 并行生成并双次校验 image SBOM → 许可证与 NOTICE 门禁 → 上传运行时镜像与 SBOM |
+| `supply-chain`        | `detect` 为代码变更且 `runtime-images` 成功 | 下载四份 SBOM → 校验漏洞例外 → 安装预编译 Grype → 单次更新漏洞库后并行扫描四份 SBOM → 上传漏洞证据 |
 | `backend-tests`       | `detect` 为代码变更                  | 完整历史 checkout → `git diff --check <merge-base> HEAD` → Java 21 → 准备独立空库 → `mvn clean test`；MySQL/Identity/S3/Flyway smoke 均为 `true` |
 | `backend`             | `detect`、`backend-tests`，始终执行   | 必需聚合检查：检测失败或后端测试失败时失败；文档-only 变更在后端测试跳过后成功 |
 | `frontend-checks`     | `detect` 为代码变更                  | Ubuntu checkout → Node 24 → `npm ci` → Vite task cache → `check` → architecture/Oxc/governance/flaky/UI/tokens → unit → build → cascade → production bundle → evidence → demo copy |
 | `frontend-browser`    | `detect` 为代码变更                  | Windows 四并发分片：`smoke` 运行核心行为，`features` 运行 BYOK/dark/a11y，`identity` 运行账户隔离，`visual` 运行像素回归、surface 捕获与可复现性检查；Chromium 与 npm 使用 setup/cache 复用 |
 | `frontend`            | `detect`、`frontend-checks`、`frontend-browser`，始终执行 | 必需聚合检查：检测、静态检查或任一浏览器分片失败时失败；文档-only 变更在重任务跳过后成功 |
-| `release-smoke`       | `detect` 为代码变更且 `supply-chain` 成功 | Linux checkout → Node 24 → `npm ci` → 下载并加载已扫描镜像 → Compose 启动隔离 MySQL/Redis/RabbitMQ/VersityGW/LLM stub → Playwright 真实服务主链路 → 采集 JSON/JUnit/HTML/trace 与服务日志 → 清理卷与容器 → 上传证据 |
+| `release-smoke`       | `detect` 为代码变更且 `runtime-images` 成功 | Linux checkout → Node 24 → `npm ci` → 下载并加载镜像 → Compose 启动隔离 MySQL/Redis/RabbitMQ/VersityGW/LLM stub → Playwright 真实服务主链路 → 采集 JSON/JUnit/HTML/trace 与服务日志 → 清理卷与容器 → 上传证据 |
 
 PR 连续推送时，旧运行由 `cancel-in-progress` 取消；`main` push 按提交 SHA 分组且不取消，确保每个提交完整执行。`backend` 与 `frontend` 始终报告状态，文档-only 变更不会因重任务跳过而阻塞合并。
 

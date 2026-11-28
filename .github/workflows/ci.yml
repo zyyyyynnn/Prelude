@@ -52,7 +52,7 @@ jobs:
           fi
           echo "code_changed=$code_changed" >> "$GITHUB_OUTPUT"
 
-  supply-chain:
+  runtime-images:
     needs: detect
     if: needs.detect.outputs.code_changed == 'true'
     runs-on: ubuntu-latest
@@ -72,9 +72,6 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Verify vulnerability exception expiry
-        run: node --test scripts/verify-vulnerability-exceptions.test.mjs && node scripts/verify-vulnerability-exceptions.mjs
 
       - name: Install dependencies
         working-directory: frontend
@@ -160,6 +157,49 @@ jobs:
           cmp LICENSE /tmp/prelude-frontend-LICENSE
           cmp frontend/public/licenses/paper-design-shaders.txt /tmp/prelude-paper-design-shaders.txt
 
+      - name: Package runtime images
+        run: docker save prelude-backend:ci prelude-frontend:ci | gzip > runtime-images.tar.gz
+
+      - name: Upload runtime images
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: runtime-images
+          path: runtime-images.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload runtime SBOMs
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: runtime-sboms
+          path: |
+            backend/target/bom.json
+            backend/target/image-bom.json
+            frontend/output/sbom.cdx.json
+            frontend/output/image-sbom.cdx.json
+            frontend/output/license-report.json
+            backend/src/main/resources/licenses/NOTICE.txt
+            frontend/public/licenses/NOTICE.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  supply-chain:
+    needs: [detect, runtime-images]
+    if: ${{ always() && needs.detect.result == 'success' && needs.detect.outputs.code_changed == 'true' && needs.runtime-images.result == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Download runtime SBOMs
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: runtime-sboms
+          path: .
+
+      - name: Verify vulnerability exception expiry
+        run: node --test scripts/verify-vulnerability-exceptions.test.mjs && node scripts/verify-vulnerability-exceptions.mjs
+
       - name: Install pinned Grype
         run: |
           version=0.122.1
@@ -194,17 +234,6 @@ jobs:
             wait "$pid" || status=1
           done
           exit "$status"
-
-      - name: Package scanned runtime images
-        run: docker save prelude-backend:ci prelude-frontend:ci | gzip > runtime-images.tar.gz
-
-      - name: Upload scanned runtime images
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: runtime-images
-          path: runtime-images.tar.gz
-          if-no-files-found: error
-          retention-days: 1
 
       - name: Upload dependency scan evidence
         if: ${{ !cancelled() }}
@@ -485,8 +514,8 @@ jobs:
           fi
 
   release-smoke:
-    needs: [detect, supply-chain]
-    if: ${{ always() && needs.detect.result == 'success' && needs.detect.outputs.code_changed == 'true' && needs.supply-chain.result == 'success' }}
+    needs: [detect, runtime-images]
+    if: ${{ always() && needs.detect.result == 'success' && needs.detect.outputs.code_changed == 'true' && needs.runtime-images.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       APP_CRYPTO_AES_SECRET: prelude-release-smoke-only-secret
