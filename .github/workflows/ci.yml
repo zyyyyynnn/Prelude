@@ -37,6 +37,11 @@ jobs:
           fi
           code_changed=false
           evidence_changed=false
+          changed_files=$(mktemp)
+          if ! git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$changed_files"; then
+            echo "::error::Unable to classify pull request changes"
+            exit 1
+          fi
           while IFS= read -r file; do
             [ -n "$file" ] || continue
             case "$file" in
@@ -46,7 +51,8 @@ jobs:
             case "$file" in
               docs/screenshots/*) evidence_changed=true ;;
             esac
-          done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          done < "$changed_files"
+          rm -f "$changed_files"
           if [ "$evidence_changed" = "true" ]; then
             code_changed=true
           fi
@@ -545,12 +551,12 @@ jobs:
         working-directory: frontend
         run: npx playwright install chromium
 
-      - name: Download scanned runtime images
+      - name: Download runtime images
         uses: actions/download-artifact@v8.0.2
         with:
           name: runtime-images
 
-      - name: Load scanned runtime images
+      - name: Load runtime images
         run: |
           docker load -i runtime-images.tar.gz
           docker tag prelude-backend:ci prelude/backend:release
