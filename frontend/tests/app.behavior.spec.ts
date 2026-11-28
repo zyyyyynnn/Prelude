@@ -354,10 +354,28 @@ test('@smoke keeps authentication validation out of the form layout', async ({ p
   await installAnonymousSession(page)
   await page.goto('/login')
   await page.getByLabel('用户名').fill('demo')
+  const toastAppeared = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const toast = [...document.querySelectorAll('[data-sonner-toast]')].some((element) =>
+            element.textContent?.includes('密码至少需要 6 个字符'),
+          )
+          if (!toast) return
+          observer.disconnect()
+          clearTimeout(timeout)
+          resolve(true)
+        })
+        const timeout = setTimeout(() => {
+          observer.disconnect()
+          resolve(false)
+        }, 5000)
+        observer.observe(document.body, { childList: true, subtree: true })
+      }),
+  )
   await page.getByRole('button', { name: '登录', exact: true }).last().click()
 
-  const toast = page.locator('[data-sonner-toast]').filter({ hasText: '密码至少需要 6 个字符' })
-  await expect(toast).toBeAttached()
+  expect(await toastAppeared).toBe(true)
   await expect(page.locator('#auth-password')).toBeFocused()
   await expect(
     page.locator('[data-slot="auth-form"]').getByText('密码至少需要 6 个字符'),
