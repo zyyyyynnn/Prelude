@@ -374,12 +374,6 @@ jobs:
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
-      - name: Cache Vite task cache
-        uses: actions/cache@v6.1.0
-        with:
-          path: frontend/node_modules/.vite/task-cache
-          key: ${{ runner.os }}-vite-task-${{ hashFiles('frontend/package-lock.json', 'frontend/vite.config.ts') }}
-
       - name: Verify frontend
         working-directory: frontend
         run: npm run check
@@ -446,7 +440,7 @@ jobs:
         id: playwright-cache
         uses: actions/cache@v6.1.0
         with:
-          path: ~\ms-playwright
+          path: ~\AppData\Local\ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
 
       - name: Install the pinned browser
@@ -492,7 +486,7 @@ jobs:
           if-no-files-found: warn
 
   frontend:
-    needs: [detect, frontend-checks, frontend-browser]
+    needs: [detect, frontend-checks, frontend-browser, supply-chain]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -502,6 +496,7 @@ jobs:
           CODE_CHANGED: ${{ needs.detect.outputs.code_changed }}
           CHECKS_RESULT: ${{ needs.frontend-checks.result }}
           BROWSER_RESULT: ${{ needs.frontend-browser.result }}
+          SUPPLY_CHAIN_RESULT: ${{ needs.supply-chain.result }}
         run: |
           if [ "$DETECT_RESULT" != "success" ]; then
             echo "change detection failed"
@@ -511,8 +506,8 @@ jobs:
             echo "Docs-only change; frontend checks skipped"
             exit 0
           fi
-          if [ "$CHECKS_RESULT" != "success" ] || [ "$BROWSER_RESULT" != "success" ]; then
-            echo "frontend checks did not succeed: checks=$CHECKS_RESULT browser=$BROWSER_RESULT"
+          if [ "$CHECKS_RESULT" != "success" ] || [ "$BROWSER_RESULT" != "success" ] || [ "$SUPPLY_CHAIN_RESULT" != "success" ]; then
+            echo "frontend checks did not succeed: checks=$CHECKS_RESULT browser=$BROWSER_RESULT supply-chain=$SUPPLY_CHAIN_RESULT"
             exit 1
           fi
 
