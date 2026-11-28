@@ -39,7 +39,7 @@
 | 前端公共入口     | feature `index.ts` 与 `shared/ui/index.ts` 是唯一普通消费面；`app/` 的深导入必须命中入口登记，`app/lab/` 无例外；AST 覆盖静态、动态与再导出                                                                                                                                     |
 | After-commit     | 检索 index 在业务提交后异步执行，invalidate 先写持久 tombstone 再删除 chunk，失败 scope 对搜索不可见并有界重试；Job publication 提交后外发 RabbitMQ；实时通知失败不改变耐久状态                                                                                                 |
 | Evidence         | `inputRevision` 绑定经 Git filter 规范化的前端输入内容，`surfaceHashes` 绑定每个 PNG 的 SHA-256；两者与干净工作树必须同时成立                                                                                                                                                   |
-| CI               | `supply-chain` 与 `backend` 可并行；Windows `frontend` 显式要求 supply-chain 成功后，按 check → architecture/Oxc/governance/flaky/UI/tokens → unit → smoke/identity → build/cascade/production → 其余 browser/evidence 顺序执行；Linux `release-smoke` 对真实服务组合执行主链路 |
+| CI               | `detect` 对 PR 分类；代码变更并行运行镜像/SBOM、供应链、后端、Ubuntu 前端静态检查与 Windows 浏览器分片，`frontend` 聚合检查要求供应链成功；`release-smoke` 在镜像就绪后运行；文档-only 跳重任务但保留必需聚合状态 |
 
 命令与 Job 顺序见 `docs/setup.md#ci-顺序`；状态与调用链见 `docs/onboarding.md`。
 

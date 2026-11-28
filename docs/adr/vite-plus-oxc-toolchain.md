@@ -10,7 +10,7 @@
 - Oxfmt 负责格式，Oxlint 负责 type-aware lint 与 React/shadcn 规则，tsrs 负责类型检查。
 - Rolldown 与 Oxc 负责生产 transform、minify 与 isolated declarations；构建目标为 `es2023`。
 - `@tailwindcss/vite` 与 `@vitejs/plugin-react` 通过 Vite+ `lazyPlugins` 装配。
-- CI 使用 `voidzero-dev/setup-vp`、Node 24 与 `npm ci`，缓存 Vite task cache。
+- CI 使用 `actions/setup-node`、Node 24 与 `npm ci`，缓存 npm 依赖；Playwright 浏览器按操作系统单独缓存。
 - `verify:oxc` 在真实 `main.tsx`、报告类型与 turn-buffer 上验证 parser/resolver/transform/declarations/minify。
 
 ## Consequences
@@ -19,4 +19,4 @@
 
 ## Validation
 
-`npm --prefix frontend run check`、`npm --prefix frontend run verify:oxc`、`npm --prefix frontend run build`；CI 在 supply-chain 成功后按同一顺序执行前端检查。
+`npm --prefix frontend run check`、`npm --prefix frontend run verify:oxc`、`npm --prefix frontend run build`；CI 在 Ubuntu 并行执行前端静态检查，Windows 浏览器分片验证交互与视觉，`frontend` 聚合检查要求供应链成功。
