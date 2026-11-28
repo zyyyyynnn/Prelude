@@ -426,7 +426,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [smoke, features, identity, visual]
+        suite: [smoke-1, smoke-2, features, identity, visual]
     runs-on: windows-latest
 
     steps:
@@ -458,8 +458,11 @@ jobs:
         shell: bash
         run: |
           case "${{ matrix.suite }}" in
-            smoke)
-              npm --prefix frontend run test:smoke
+            smoke-1)
+              (cd frontend && npx playwright test --grep @smoke --workers=1 --shard=1/2)
+              ;;
+            smoke-2)
+              (cd frontend && npx playwright test --grep @smoke --workers=1 --shard=2/2)
               ;;
             features)
               npm --prefix frontend run test:browser-features
