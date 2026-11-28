@@ -2,7 +2,7 @@
 
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { validateTitle } = require('./verify-governance.cjs')
+const { isGitHubMergeCommit, validateTitle } = require('./verify-governance.cjs')
 
 test('accepts valid conventional commit titles', () => {
   const validTitles = [
@@ -59,6 +59,21 @@ test('rejects invalid types or malformed structures', () => {
   assert.match(validateTitle('feat: missing scope'), /must match <type>\(<scope>\)/)
   assert.match(validateTitle('feat(account): UpperCaseStart'), /must start with a lowercase letter/)
   assert.match(validateTitle(''), /non-empty string/)
+})
+
+test('identifies only GitHub pull request merge commits', () => {
+  assert.equal(
+    isGitHubMergeCommit(
+      'Merge 27efd2062e52d4c3dff4c388e318577e2a2fbb07 into 9212c09423f285916772547277ae91f7efec4c7f',
+    ),
+    true,
+  )
+  assert.equal(
+    isGitHubMergeCommit('Merge pull request #92 from zyyyyynnn/fix/ci-governance-closeout'),
+    true,
+  )
+  assert.equal(isGitHubMergeCommit("Merge branch 'main' into feature"), false)
+  assert.equal(isGitHubMergeCommit('fix(ci): handle merge commit titles'), false)
 })
 
 test('refuses to pass when the base range cannot be resolved', () => {

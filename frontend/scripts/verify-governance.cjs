@@ -54,6 +54,14 @@ function validateTitle(title) {
   return null
 }
 
+function isGitHubMergeCommit(title) {
+  const subject = title.trim()
+  return (
+    /^Merge [0-9a-f]{7,40} into [0-9a-f]{7,40}$/i.test(subject) ||
+    /^Merge pull request #\d+ from [a-z0-9_.-]+\/[^\s]+$/i.test(subject)
+  )
+}
+
 function verifyCommits(baseRef = 'origin/main') {
   let commits = []
   try {
@@ -76,6 +84,7 @@ function verifyCommits(baseRef = 'origin/main') {
 
   const errors = []
   for (const commit of commits) {
+    if (isGitHubMergeCommit(commit)) continue
     // Ignore GitHub auto-merge squash commits that append PR numbers
     const cleanCommit = commit.replace(/\s+\(#[0-9]+\)$/, '')
     const error = validateTitle(cleanCommit)
@@ -107,6 +116,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  isGitHubMergeCommit,
   validateTitle,
   verifyCommits,
 }
