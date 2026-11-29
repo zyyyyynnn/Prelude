@@ -1,9 +1,14 @@
 package com.prelude.interview.infrastructure;
 
+import com.prelude.interview.api.port.InterviewAssessmentSnapshot;
+import com.prelude.interview.api.port.InterviewExecutionSnapshot;
 import com.prelude.interview.api.port.InterviewMessageSnapshot;
 import com.prelude.interview.api.port.InterviewReportPort;
 import com.prelude.interview.api.port.InterviewSessionSnapshot;
 import com.prelude.interview.api.port.InterviewStageSnapshot;
+import com.prelude.interview.application.InterviewContractService;
+import com.prelude.interview.application.InterviewExecutionContract;
+import com.prelude.interview.application.repository.InterviewAssessmentRepository;
 import com.prelude.interview.application.repository.InterviewMessageRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
 import com.prelude.interview.application.repository.InterviewStageRepository;
@@ -20,7 +25,9 @@ public class MybatisInterviewReportAdapter implements InterviewReportPort {
 
     private final InterviewSessionRepository interviewSessionRepository;
     private final InterviewMessageRepository interviewMessageRepository;
+    private final InterviewAssessmentRepository interviewAssessmentRepository;
     private final InterviewStageRepository interviewStageRepository;
+    private final InterviewContractService interviewContractService;
 
     @Override
     public InterviewSessionSnapshot findSession(Long sessionId) {
@@ -37,9 +44,33 @@ public class MybatisInterviewReportAdapter implements InterviewReportPort {
     }
 
     @Override
+    public InterviewExecutionSnapshot findExecutionContract(Long sessionId) {
+        InterviewExecutionContract contract = interviewContractService.execution(sessionId);
+        return new InterviewExecutionSnapshot(
+            contract.modelExecutionSnapshotId(),
+            contract.targetPosition(),
+            contract.workflowVersion(),
+            contract.reportPromptId(),
+            contract.reportPrompt()
+        );
+    }
+
+    @Override
     public List<InterviewMessageSnapshot> listMessages(Long sessionId) {
         return interviewMessageRepository.listBySession(sessionId).stream()
             .map(this::toSnapshot)
+            .toList();
+    }
+
+    @Override
+    public List<InterviewAssessmentSnapshot> listAssessments(Long sessionId) {
+        return interviewAssessmentRepository.listBySessionId(sessionId).stream()
+            .map(assessment -> new InterviewAssessmentSnapshot(
+                assessment.getUserMessageId(),
+                assessment.getStatus().name(),
+                assessment.getScore(),
+                assessment.getHint(),
+                assessment.getError()))
             .toList();
     }
 

@@ -10,7 +10,11 @@ public interface InterviewReportPort {
 
     InterviewSessionSnapshot findSession(Long sessionId);
 
+    InterviewExecutionSnapshot findExecutionContract(Long sessionId);
+
     List<InterviewMessageSnapshot> listMessages(Long sessionId);
+
+    List<InterviewAssessmentSnapshot> listAssessments(Long sessionId);
 
     List<InterviewStageSnapshot> listStages(Long sessionId);
 

@@ -23,7 +23,7 @@ public interface ModelExecutionPort {
     ) {
     }
 
-    record FrozenModelConfiguration(String model, String reasoningLevel) {
+    record FrozenModelConfiguration(String model, String reasoningLevel, String capabilityVersion) {
     }
 
     record ModelExecutionRequest(

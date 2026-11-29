@@ -30,6 +30,12 @@ public interface InterviewMessageMapper extends BaseMapper<InterviewMessageEntit
             .last("LIMIT 1 FOR UPDATE"));
     }
 
+    default InterviewMessageEntity findByIdForUpdate(Long messageId) {
+        return selectOne(new LambdaQueryWrapper<InterviewMessageEntity>()
+            .eq(InterviewMessageEntity::getId, messageId)
+            .last("FOR UPDATE"));
+    }
+
     default InterviewMessageEntity findByReplyToMessageId(Long userMessageId) {
         return selectOne(new LambdaQueryWrapper<InterviewMessageEntity>()
             .eq(InterviewMessageEntity::getReplyToMessageId, userMessageId)

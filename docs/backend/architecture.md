@@ -105,12 +105,15 @@ interview voice     activity  telemetry
 | 待答状态     | 助手消息后为 `true`，用户消息后为 `false`                              | 与消息追加同事务更新；存在待答提问时拒绝手动推进                                                                                                                                        |
 | 自动推进     | 当前阶段助手回答达到配额                                               | 只统计 `seq_num > boundary_seq` 的助手消息；达到配额后关闭当前阶段并插入下一阶段 system prompt                                                                                          |
 | 消息顺序     | `interview_message.seq_num` 单调递增                                   | `uk_message_session_seq` 唯一键；`InterviewMessageService` 在会话行 `SELECT … FOR UPDATE` 下分配序号；跨进程追加串行，唯一键拒绝绕过分配器的写入                                        |
-| 回合提交     | 助手消息、待答状态与阶段推进同一事务                                   | `InterviewTurnCompletion.complete`；阶段失败回滚助手消息和状态                                                                                                                          |
-| 回复血缘     | `reply_to_message_id` 指向被回答的用户消息，且唯一；迁移回填旧会话的第一条后续助手回复 | `interview_message`；重试复用已接受的用户消息；Redis 租约互斥并在执行期间续期，已有助手回复时直接返回；生成的回复先进入 24 小时缓存，completion 失败时仅重试持久化 |
-| 重答历史     | 旧用户消息的 `superseded_by_message_id` 指向新回答                     | 重答不覆盖历史；上下文、评估重试与报告聚合排除被取代的回答及其助手回复                                                                                                                  |
-| 回答评估     | `PENDING / SCORED / UNSCORED`                                          | `interview_message.assessment_status`；用户回答初始为 PENDING；模型失败落 UNSCORED 并保存错误；重试调度只处理超龄 PENDING                                                               |
-| 生成报告     | 仅 `closing` 且无 PENDING 评估                                         | 同事务关闭阶段、将会话置为 GENERATING 并请求耐久 Job；重复请求复用当前状态，不重复创建执行                                                                                              |
-| 报告完成     | Job CAS、报告与 Analytics 同事务                                       | worker 先验证 attempt fence；`GENERATING → FINISHED` 必须仍由当前 worker 领取；无有效 SCORED 回答时 `overall=null` 且不写 `score_history`；实时 `report_ready` 只是通知，查询快照是真源 |
+| 开面冻结     | 执行前写入 `interview_contract`，冻结模型快照、岗位、JD、简历与附件文本、工作流、提示词版本及正文和评分规则 | `InterviewContractService` 生成不可变上下文与提示词快照；对话、判分、总结与报告只消费冻结契约，不重新读取实时简历、岗位或 classpath 提示词 |
+| 回合记录     | `STARTED / COMPLETED / FAILED / SUPERSEDED`                                    | `interview_turn` 与 `interview_assessment` 是一等真源；消息和阶段保留为细节投影，用户回答接受时同事务创建 Turn 与 PENDING Assessment |
+| 回合提交     | 助手消息、Turn 完成、待答状态与阶段推进同一事务                             | `InterviewTurnCompletion.complete`；阶段失败回滚助手消息、Turn 状态和阶段变更 |
+| 回复血缘     | `reply_to_message_id` 指向被回答的用户消息，且唯一                            | `interview_message`；重试复用已接受的用户消息；Redis 租约互斥并在执行期间续期，已有助手回复时直接返回；生成的回复先进入 24 小时缓存，completion 失败时仅重试持久化 |
+| 重答历史     | 旧用户消息的 `superseded_by_message_id` 指向新回答，旧 Turn 与 Assessment 置为 SUPERSEDED | 重答不覆盖历史；上下文、评估重试与报告聚合排除被取代的回答及其助手回复 |
+| 回答评估     | `PENDING / SCORED / UNSCORED / SUPERSEDED`                                    | `interview_assessment` 是评估真源；判分使用冻结 rubric 与 prompt 版本；模型失败落 UNSCORED 并保存错误；重试调度只处理超龄 PENDING |
+| 领域查询     | `GET /api/interview/{sessionId}/domain`                                       | 返回冻结契约、Turn 与 Assessment 的只读投影；访问前校验会话归属 |
+| 生成报告     | 仅 `closing` 且无 PENDING 评估                                                 | 同事务关闭阶段、将会话置为 GENERATING 并请求耐久 Job；重复请求复用当前状态，不重复创建执行 |
+| 报告完成     | Job CAS、报告与 Analytics 同事务                                               | worker 先验证 attempt fence；`GENERATING → FINISHED` 必须仍由当前 worker 领取；报告均分只取有效 SCORED Assessment，UNSCORED 不参与评分；至少一条有效评分时写 `score_history`，实时 `report_ready` 只是通知，查询快照是真源 |
 
 ### 异步与提交边界
 
@@ -131,9 +134,9 @@ interview voice     activity  telemetry
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | 关系数据库       | MySQL 是唯一关系数据库；直接持有业务数据的表使用 `account_id`，子资源经父聚合隔离账户                                                                                                                  |
 | DDL owner        | Flyway 是唯一 DDL 执行器；migration 位于 `backend/src/main/resources/db/migration/`                              |
-| 版本序列         | 单一全局版本序列；baseline 为 `V20260830__establish_prelude_schema.sql`，其后使用 `V<日期>__<语义>.sql` 增量文件 |
-| 已应用版本       | 版本文件一旦应用即保持字节不变；索引、约束与列变更走新增版本文件                                                 |
-| Reference data   | 幂等 `R__reference_data.sql` 维护                                                                                |
+| 版本序列         | 单一自包含 baseline：`V20260830__establish_prelude_schema.sql` 建立完整 schema、reference data 与模拟面试数据          |
+| 已应用版本       | baseline 字节不变；schema 变更直接整合进 baseline，并通过重建全新开发库验证                                            |
+| Reference data   | 内置岗位与模拟面试数据由同一 baseline 维护                                                                             |
 | 二进制与 Session | `attachment` 只保存业务元数据并以 `asset_id` 引用二进制；认证 Session 与二进制内容不在 MySQL                     |
 | Modulith 事件表  | `EVENT_PUBLICATION` 由同一 baseline 建立；自动建表关闭                                                           |
 

@@ -14,7 +14,6 @@ import com.prelude.interview.domain.InterviewSession;
 import com.prelude.interview.integration.InterviewSessionStatus;
 import com.prelude.llm.api.ModelExecutionPort;
 import com.prelude.llm.api.PromptIds;
-import com.prelude.llm.api.PromptRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,7 @@ class InterviewSummaryServiceTest {
         InterviewMessageRepository messages = mock(InterviewMessageRepository.class);
         InterviewSessionRepository sessions = mock(InterviewSessionRepository.class);
         ModelExecutionPort llm = mock(ModelExecutionPort.class);
-        PromptRegistry prompts = mock(PromptRegistry.class);
+        InterviewContractService contracts = mock(InterviewContractService.class);
         InterviewSession session = new InterviewSession();
         session.setId(51L);
         session.setModelExecutionSnapshotId(5L);
@@ -43,14 +42,14 @@ class InterviewSummaryServiceTest {
         }
         dialog.get(1).setSupersededByMessageId(3L);
         when(messages.listBySession(51L)).thenReturn(dialog);
-        when(prompts.load(PromptIds.SUMMARY)).thenReturn("summary prompt");
+        when(contracts.execution(51L)).thenReturn(executionContract());
         when(llm.complete(any())).thenReturn(new ModelExecutionPort.CompletionResult("summary", null));
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         when(transactions.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
         when(sessions.lockAppendOrder(51L)).thenReturn(InterviewSessionStatus.ONGOING);
         when(sessions.selectById(51L)).thenReturn(session);
         InterviewSummaryService service = new InterviewSummaryService(
-            sessions, messages, llm, prompts, Runnable::run, transactions);
+            sessions, messages, llm, contracts, Runnable::run, transactions);
 
         service.triggerAsyncSummarizeIfNeeded(session);
 
@@ -67,7 +66,7 @@ class InterviewSummaryServiceTest {
         InterviewMessageRepository messages = mock(InterviewMessageRepository.class);
         InterviewSessionRepository sessions = mock(InterviewSessionRepository.class);
         ModelExecutionPort llm = mock(ModelExecutionPort.class);
-        PromptRegistry prompts = mock(PromptRegistry.class);
+        InterviewContractService contracts = mock(InterviewContractService.class);
         InterviewSession session = new InterviewSession();
         session.setId(51L);
         session.setModelExecutionSnapshotId(5L);
@@ -80,7 +79,7 @@ class InterviewSummaryServiceTest {
             dialog.add(message(replyId, "assistant", "reply " + index, answerId, null));
         }
         when(messages.listBySession(51L)).thenReturn(dialog);
-        when(prompts.load(PromptIds.SUMMARY)).thenReturn("summary prompt");
+        when(contracts.execution(51L)).thenReturn(executionContract());
         when(llm.complete(any())).thenReturn(new ModelExecutionPort.CompletionResult("stale summary", null));
         PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         when(transactions.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
@@ -88,7 +87,7 @@ class InterviewSummaryServiceTest {
         when(sessions.selectById(51L)).thenReturn(session);
         List<Runnable> tasks = new ArrayList<>();
         InterviewSummaryService service = new InterviewSummaryService(
-            sessions, messages, llm, prompts, tasks::add, transactions);
+            sessions, messages, llm, contracts, tasks::add, transactions);
 
         service.triggerAsyncSummarizeIfNeeded(session);
         dialog.get(1).setSupersededByMessageId(3L);
@@ -96,6 +95,13 @@ class InterviewSummaryServiceTest {
 
         verify(llm).complete(any());
         verify(sessions, never()).updateSummary(any(), any());
+    }
+
+    private InterviewExecutionContract executionContract() {
+        return new InterviewExecutionContract(
+            5L, "Java 后端", "interview-chat", PromptIds.CHAT, PromptIds.JUDGE,
+            PromptIds.REPORT, PromptIds.SUMMARY, "chat prompt", "judge prompt", "report prompt",
+            "summary prompt", 1, 10, 255);
     }
 
     private InterviewMessage message(Long id, String role, String content, Long replyToMessageId, Long supersededByMessageId) {

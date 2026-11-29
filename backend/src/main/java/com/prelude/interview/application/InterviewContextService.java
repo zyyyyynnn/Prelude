@@ -5,9 +5,6 @@ import com.prelude.interview.domain.InterviewSession;
 import com.prelude.interview.application.port.InterviewContextPort;
 import com.prelude.interview.application.repository.InterviewMessageRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
-import com.prelude.context.RetrievalPort;
-import com.prelude.resume.api.port.ResumeContextPort;
-import com.prelude.resume.api.port.ResumeProjection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -26,8 +23,7 @@ public class InterviewContextService implements InterviewContextPort {
     private final InterviewSessionRepository interviewSessionRepository;
     private final InterviewMessageRepository interviewMessageRepository;
     private final InterviewStageManager interviewStageManager;
-    private final ResumeContextPort resumeContextPort;
-    private final RetrievalPort retrievalPort;
+    private final InterviewContractService interviewContractService;
 
     @Override
     public List<Map<String, String>> buildContextMessages(Long sessionId) {
@@ -60,21 +56,15 @@ public class InterviewContextService implements InterviewContextPort {
 
     @Override
     public List<Map<String, String>> buildAutoStartMessages(InterviewSession session) {
-        ResumeProjection resume = resumeContextPort.requireOwnedProjection(
-            session.getAccountId(),
-            session.getResumeId()
-        );
         List<Map<String, String>> messages = new ArrayList<>(buildContextMessages(session.getId()));
         StringBuilder userPrompt = new StringBuilder();
         userPrompt.append("请作为模拟面试官主动发起第一问。")
             .append("目标岗位：").append(session.getTargetPosition()).append("。")
             .append("当前阶段：").append(currentStageName(session.getId())).append("。");
-        if (resume != null) {
-            userPrompt.append("候选人简历文件名：").append(resume.displayName()).append("。");
-            if (resume.plainText() != null && !resume.plainText().isBlank()) {
-                userPrompt.append("以下是候选人简历摘要，请基于它发问：\n")
-                    .append(limitText(resume.plainText(), 1800));
-            }
+        String context = String.join("\n", interviewContractService.contextDocuments(session.getId()));
+        if (!context.isBlank()) {
+            userPrompt.append("以下是冻结的候选人上下文，请基于它发问：\n")
+                .append(limitText(context, 1800));
         }
         userPrompt.append("\n要求：只输出第一条面试问题，不要附加解释。");
         messages.add(Map.of("role", ROLE_USER, "content", userPrompt.toString()));
@@ -145,15 +135,23 @@ public class InterviewContextService implements InterviewContextPort {
     }
 
     private String buildRagSystemPrompt(InterviewSession session, String latestUserMsg) {
-        List<String> ragChunks = (session != null && !latestUserMsg.isEmpty())
-            ? retrievalPort.search(RetrievalPort.SCOPE_SESSION, session.getId(), latestUserMsg, 5)
-            : List.of();
-        if (ragChunks.isEmpty()) {
+        if (session == null || latestUserMsg.isEmpty()) {
             return "";
         }
-        StringBuilder builder = new StringBuilder("以下是与当前对话主题最相关的简历及岗位 JD 背景信息碎片，供提问和追问参考：\n");
-        for (int i = 0; i < ragChunks.size(); i++) {
-            builder.append("[").append(i + 1).append("] ").append(ragChunks.get(i)).append("\n");
+        List<String> frozenDocuments = interviewContractService.contextDocuments(session.getId());
+        if (frozenDocuments.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder("以下是本场面试冻结的简历、岗位 JD 与附件上下文：\n");
+        int remaining = 8000;
+        for (int i = 0; i < frozenDocuments.size() && remaining > 0; i++) {
+            String document = frozenDocuments.get(i);
+            if (document == null || document.isBlank()) {
+                continue;
+            }
+            String excerpt = limitText(document, remaining);
+            builder.append("[").append(i + 1).append("] ").append(excerpt).append("\n");
+            remaining -= excerpt.length();
         }
         return builder.toString();
     }

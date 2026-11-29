@@ -50,10 +50,12 @@ class InterviewTurnCompletionTest {
         InterviewSessionRepository sessions = mock(InterviewSessionRepository.class);
         when(sessions.lockAppendOrder(7L)).thenReturn(InterviewSessionStatus.ONGOING);
         stages = new JdbcStageRepository();
-        InterviewMessageService messages = new InterviewMessageService(new JdbcMessageRepository(), sessions, stages);
+        InterviewTurnService turns = mock(InterviewTurnService.class);
+        InterviewMessageService messages = new InterviewMessageService(new JdbcMessageRepository(), sessions, stages, turns);
         InterviewStageManager stageManager = new InterviewStageManager(
             stages, sessions, new JdbcMessageRepository(), messages, new InterviewStagePolicy());
-        InterviewTurnCompletion target = new InterviewTurnCompletion(messages, stageManager);
+        InterviewTurnCompletion target = new InterviewTurnCompletion(
+            messages, stageManager, turns);
         DataSourceTransactionManager transactionManager = new DataSourceTransactionManager(dataSource);
         ProxyFactory proxyFactory = new ProxyFactory(target);
         proxyFactory.setProxyTargetClass(true);
@@ -173,6 +175,11 @@ class InterviewTurnCompletionTest {
         public InterviewMessage findById(Long messageId) {
             return jdbc.query("SELECT * FROM interview_message WHERE id = ?", (rs, rowNum) -> map(rs), messageId)
                 .stream().findFirst().orElse(null);
+        }
+
+        @Override
+        public InterviewMessage findByIdForUpdate(Long messageId) {
+            return findById(messageId);
         }
 
         @Override

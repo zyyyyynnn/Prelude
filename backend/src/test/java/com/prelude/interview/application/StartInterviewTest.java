@@ -43,6 +43,7 @@ class StartInterviewTest {
     private final ResumeContextPort resumeContextPort = mock(ResumeContextPort.class);
     private final PositionCatalogPort positionCatalogPort = mock(PositionCatalogPort.class);
     private final InterviewSessionRepository interviewSessionRepository = mock(InterviewSessionRepository.class);
+    private final InterviewContractService interviewContractService = mock(InterviewContractService.class);
     private final ModelExecutionPort llmPort = mock(ModelExecutionPort.class);
     private final AttachmentContextPort attachmentContextPort = mock(AttachmentContextPort.class);
     private final CurrentAccount currentAccount = mock(CurrentAccount.class);
@@ -55,6 +56,7 @@ class StartInterviewTest {
             resumeContextPort,
             positionCatalogPort,
             interviewSessionRepository,
+            interviewContractService,
             llmPort,
             mock(InterviewStageManager.class),
             mock(InterviewMessageService.class),
@@ -87,6 +89,8 @@ class StartInterviewTest {
             .thenReturn(new PositionSnapshot(5L, "Engineer", "system prompt"));
         when(llmPort.freezeSnapshot(any(ModelExecutionPort.FreezeSnapshotCommand.class)))
             .thenReturn(new ModelExecutionSnapshotRef(99L));
+        when(llmPort.frozenConfiguration(7L, 99L))
+            .thenReturn(new ModelExecutionPort.FrozenModelConfiguration("deepseek-v4-flash", "HIGH", "catalog"));
         doAnswer(invocation -> {
             InterviewSession session = invocation.getArgument(0);
             session.setId(42L);

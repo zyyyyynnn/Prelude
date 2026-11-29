@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.prelude.BusinessException;
-import com.prelude.interview.application.repository.InterviewMessageRepository;
+import com.prelude.interview.application.repository.InterviewAssessmentRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
 import com.prelude.interview.domain.InterviewSession;
 import com.prelude.interview.integration.InterviewSessionStatus;
@@ -28,11 +28,11 @@ class FinishInterviewStatusRaceTest {
 
     private final InterviewSessionAccess sessionAccess = mock(InterviewSessionAccess.class);
     private final InterviewSessionRepository sessions = mock(InterviewSessionRepository.class);
-    private final InterviewMessageRepository messages = mock(InterviewMessageRepository.class);
+    private final InterviewAssessmentRepository assessments = mock(InterviewAssessmentRepository.class);
     private final JobDispatcher jobs = mock(JobDispatcher.class);
     private final InterviewStageManager stages = mock(InterviewStageManager.class);
     private final FinishInterview finishInterview =
-        new FinishInterview(sessionAccess, sessions, messages, jobs, stages);
+        new FinishInterview(sessionAccess, sessions, assessments, jobs, stages);
 
     private InterviewSession session(String status) {
         InterviewSession session = new InterviewSession();
@@ -56,10 +56,10 @@ class FinishInterviewStatusRaceTest {
         assertThat(result.status()).isEqualTo("generating");
         assertThat(result.jobId()).isEqualTo("job-1");
         verify(jobs).request(any());
-        InOrder order = inOrder(sessions, stages, messages, jobs);
+        InOrder order = inOrder(sessions, stages, assessments, jobs);
         order.verify(sessions).lockAppendOrder(51L);
         order.verify(stages).currentStageNameForUpdate(51L);
-        order.verify(messages).countPendingAssessments(51L);
+        order.verify(assessments).countPendingBySession(51L);
         order.verify(stages).closeCurrentStage(51L);
         order.verify(sessions).markGeneratingIfOngoing(51L, 7L);
         order.verify(jobs).request(any());
@@ -86,7 +86,7 @@ class FinishInterviewStatusRaceTest {
         when(sessionAccess.requireOwned(51L, 7L)).thenReturn(session("ongoing"));
         when(sessions.lockAppendOrder(51L)).thenReturn(InterviewSessionStatus.ONGOING);
         when(stages.currentStageNameForUpdate(51L)).thenReturn("closing");
-        when(messages.countPendingAssessments(51L)).thenReturn(1L);
+        when(assessments.countPendingBySession(51L)).thenReturn(1L);
 
         assertThatThrownBy(() -> finishInterview.execute(51L))
             .isInstanceOfSatisfying(BusinessException.class, exception -> {
@@ -109,7 +109,7 @@ class FinishInterviewStatusRaceTest {
 
         assertThat(result.status()).isEqualTo("generating");
         assertThat(result.jobId()).isNull();
-        verify(messages, never()).countPendingAssessments(51L);
+        verify(assessments, never()).countPendingBySession(51L);
         verify(jobs, never()).request(any());
     }
 

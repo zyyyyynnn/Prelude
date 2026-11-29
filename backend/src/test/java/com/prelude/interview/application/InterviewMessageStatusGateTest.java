@@ -24,8 +24,9 @@ class InterviewMessageStatusGateTest {
     private final InterviewMessageRepository messages = mock(InterviewMessageRepository.class);
     private final InterviewSessionRepository sessions = mock(InterviewSessionRepository.class);
     private final InterviewStageRepository stages = mock(InterviewStageRepository.class);
+    private final InterviewTurnService turns = mock(InterviewTurnService.class);
     private final InterviewStage stage = new InterviewStage();
-    private final InterviewMessageService service = new InterviewMessageService(messages, sessions, stages);
+    private final InterviewMessageService service = new InterviewMessageService(messages, sessions, stages, turns);
 
     InterviewMessageStatusGateTest() {
         stage.setStageName("warmup");

@@ -1,6 +1,7 @@
 package com.prelude.interview.web;
 
 import com.prelude.interview.api.InterviewAttachmentItemResponse;
+import com.prelude.interview.api.InterviewDomainResponse;
 import com.prelude.interview.api.InterviewFinishResponse;
 import com.prelude.interview.api.InterviewMessageItemResponse;
 import com.prelude.interview.api.InterviewMessagesResponse;
@@ -10,6 +11,7 @@ import com.prelude.interview.api.InterviewStageUpdateResponse;
 import com.prelude.interview.api.InterviewStartRequest;
 import com.prelude.interview.api.InterviewStartResponse;
 import com.prelude.interview.application.FinishInterviewResult;
+import com.prelude.interview.application.InterviewDomainDetails;
 import com.prelude.interview.application.InterviewMessageView;
 import com.prelude.interview.application.InterviewSessionDetails;
 import com.prelude.interview.application.InterviewSessionSummary;
@@ -59,6 +61,56 @@ final class InterviewApiMapper {
             summary.currentStage(),
             summary.summaryReport(),
             summary.pinned()
+        );
+    }
+
+    static InterviewDomainResponse toResponse(InterviewDomainDetails details) {
+        return new InterviewDomainResponse(
+            details.sessionId(),
+            toResponse(details.contract()),
+            details.turns().stream().map(InterviewApiMapper::toResponse).toList(),
+            details.assessments().stream().map(InterviewApiMapper::toResponse).toList()
+        );
+    }
+
+    private static InterviewDomainResponse.Contract toResponse(InterviewDomainDetails.Contract contract) {
+        return new InterviewDomainResponse.Contract(
+            contract.id(),
+            contract.modelExecutionSnapshotId(),
+            contract.targetPosition(),
+            contract.model(),
+            contract.reasoningLevel(),
+            contract.workflowVersion(),
+            contract.capabilityVersions(),
+            contract.rubric(),
+            contract.contextSnapshotId(),
+            contract.executionRunId(),
+            contract.frozenAt()
+        );
+    }
+
+    private static InterviewDomainResponse.Turn toResponse(InterviewDomainDetails.Turn turn) {
+        return new InterviewDomainResponse.Turn(
+            turn.id(),
+            turn.userMessageId(),
+            turn.assistantMessageId(),
+            turn.status(),
+            turn.error(),
+            turn.startedAt(),
+            turn.completedAt()
+        );
+    }
+
+    private static InterviewDomainResponse.Assessment toResponse(InterviewDomainDetails.Assessment assessment) {
+        return new InterviewDomainResponse.Assessment(
+            assessment.id(),
+            assessment.turnId(),
+            assessment.userMessageId(),
+            assessment.status(),
+            assessment.score(),
+            assessment.hint(),
+            assessment.error(),
+            assessment.assessedAt()
         );
     }
 

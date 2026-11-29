@@ -5,6 +5,7 @@ import com.prelude.activity.RealtimePort;
 import com.prelude.activity.SseSessionStream;
 import com.prelude.interview.api.InterviewChatRequest;
 import com.prelude.interview.api.InterviewDeletionAcceptedResponse;
+import com.prelude.interview.api.InterviewDomainResponse;
 import com.prelude.interview.api.InterviewFinishResponse;
 import com.prelude.interview.api.InterviewMessagesResponse;
 import com.prelude.interview.api.InterviewPinRequest;
@@ -74,6 +75,13 @@ public class InterviewController {
     public Result<InterviewMessagesResponse> messages(@PathVariable Long sessionId) {
         return Result.success(InterviewApiMapper.toResponse(
             sessionQueryService.getSessionMessages(sessionId)
+        ));
+    }
+
+    @GetMapping("/{sessionId}/domain")
+    public Result<InterviewDomainResponse> domain(@PathVariable Long sessionId) {
+        return Result.success(InterviewApiMapper.toResponse(
+            sessionQueryService.getSessionDomain(sessionId)
         ));
     }
 
