@@ -7,11 +7,11 @@
 ## Decision
 
 - `PreludeApplication` 是唯一 Composition Root；`ApplicationModulesTest` 锁定 16 个模块并执行 `ApplicationModules.verify()`。
-- 跨模块面使用九个 `@NamedInterface`；`application`、`domain`、`infrastructure`、`web` 不对外可见。
+- 跨模块面使用九个逻辑 `@NamedInterface`，由十二个声明包共同组成；`application`、`domain`、`infrastructure`、`web` 不对外可见。
 - `activity.RealtimePort` 与 `context.RetrievalPort` 是根包可见面的显式例外，按裸模块名授权。
 - `interview` 的仓储与领域不导出；跨模块只消费集成 Port 与快照投影。
 - `llm.api` 拆出 `ModelExecutionPort`、`ModelConfigurationPort`、`ModelDiscoveryPort`；`jobs.integration` 拆出 `JobDispatcher`、`JobWorker`、`JobQuery`。聚合接口保留共享消息，但消费者按职责依赖窄 Port。
-- 四个路线图占位模块继续参加拓扑验证，不因暂无生产类型而删除。
+- 四个路线图占位模块继续参加拓扑验证。
 
 ## Consequences
 

@@ -11,11 +11,11 @@ Asset 引用删除与 S3 对象删除跨越数据库和对象存储。先删对�
 - 有界 scheduler 以批量与租约领取 PENDING；过期 RUNNING 回收为 PENDING。
 - worker 先校验账户与 objectKey 未变，再幂等删除对象，最后以当前 attempt fence 删除 Asset 元数据与请求。
 - 存储失败保留元数据并指数退避；账户或 key 不一致进入 BLOCKED，不触碰对象存储。
-- 不为单个 Asset 建立第二套 BackgroundJob runtime。
+- 单个 Asset 的删除由专用 scheduler 与 worker 执行。
 
 ## Consequences
 
-对象存储暂时领先于数据库是可接受状态，删除意图保证最终收敛。worker 必须容忍重复投递、租约失效和缺失对象；BLOCKED 需要运维介入，不能被静默清除。Asset 删除是异步完成，不承诺接口返回时物理对象已消失。
+对象存储暂时领先于数据库是可接受状态，删除意图保证最终收敛。worker 必须容忍重复投递、租约失效和缺失对象；BLOCKED 需要运维介入并保留排障信息。Asset 删除异步完成，接口返回时物理删除仍在执行，完成状态以对象存储确认与 `asset_deletion_request` 终态为准。
 
 ## Validation
 

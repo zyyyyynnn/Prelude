@@ -1,26 +1,26 @@
 # Prelude 术语表
 
-术语统一以领域所有权和持久化真源为准；对外 API 名称可以在不改变领域含义的前提下保留兼容称谓。
+术语统一以领域所有权和持久化真源为准；领域使用 Account，对外 API 使用 User。
 
 ## Account / Profile / Configuration
 
 | 术语                   | 定义                                                                 | 真源与边界                                                               |
 | ---------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Account                | 登录主体与资源所有权边界；所有用户资源以 `accountId` 隔离            | `identity.user_account`；领域统一用 `Account`，对外兼容称谓可保留 `User` |
+| Account                | 登录主体与资源所有权边界；直接持有业务数据的表以 `account_id` 隔离，子资源经父聚合隔离   | `identity.user_account`；领域使用 `Account`，对外 API 使用 `User` |
 | Profile                | Account 的描述性资料与账户级偏好，不属于认证凭据或模型执行配置       | `identity` 拥有； revision/expectedRevision/operationId 控制并发         |
-| Configuration          | 对外的 provider/model 配置读写模型，描述下一次模型调用使用的可变参数 | `llm` 拥有；不得复制到 `settings` 占位模块，也不回写已开始面试           |
+| Configuration          | 对外的 provider/model 配置读写模型，描述下一次模型调用使用的可变参数 | `llm` 拥有并读写；`settings` 为拓扑占位；运行中的面试读取冻结快照           |
 | ModelExecutionSnapshot | 开面时冻结的模型、provider 与思考深度配置                            | `llm` 持久化；运行中的回合只读取快照，Configuration 修改只影响后续快照   |
 
 ## Artifact / Asset
 
 | 术语            | 定义                                                                                | 真源与边界                                                                            |
 | --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Artifact        | 可版本化的正式业务成果，例如面试报告或简历导出；逻辑身份由 `(accountId, kind)` 确定 | `artifact` / `artifact_version`；只能经 `ArtifactCommandApi` 发布；当前是显式预留能力 |
+| Artifact        | 可版本化的正式业务成果，例如面试报告；逻辑身份由 `(accountId, kind)` 确定             | `artifact` / `artifact_version`；只能经 `ArtifactCommandApi` 发布；当前是显式预留能力 |
 | ArtifactVersion | 已发布的不可变成果版本；新内容创建下一版本                                          | `artifact_version`；递增版本号、可选 Asset 引用与业务 provenance                      |
 | Asset           | 二进制对象及其元数据，例如附件、头像或报告文件                                      | `asset` + S3 兼容对象存储；状态仅 `PENDING_UPLOAD/READY`，按 `accountId` 隔离         |
-| Attachment      | 绑定到 Interview 等业务 scope 的 Asset 元数据与提取文本                             | `attachment.asset_id` 引用 Asset；删除业务引用不等于物理对象已删除                    |
+| Attachment      | 绑定到 Interview 等业务 scope 的 Asset 元数据与提取文本                             | `attachment.asset_id` 引用 Asset；业务删除登记耐久意图，由 worker 完成物理删除                    |
 
-Artifact 不是 Asset：前者是正式成果与版本模型，后者是二进制载体。Artifact provenance 使用业务 ID/revision，不使用内容哈希替代。
+Artifact 表示正式成果与版本模型，Asset 表示二进制载体。Artifact provenance 使用业务 ID/revision。
 
 ## Session / Turn / Stage
 

@@ -228,6 +228,7 @@ function LabAnswerRow({
       positionName={sampleContextNames.positionName}
       resumeName={sampleContextNames.resumeName}
       sending={false}
+      voiceControlsDisabled={false}
       voice={
         voiceOpen ? { ...(voice ?? { status: 'idle', recording: false }), media: null } : undefined
       }

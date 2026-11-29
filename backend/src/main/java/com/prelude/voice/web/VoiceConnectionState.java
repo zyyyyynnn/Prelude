@@ -3,6 +3,8 @@ package com.prelude.voice.web;
 public enum VoiceConnectionState {
     IDLE,
     RECORDING,
-    PROCESSING,
+    TRANSCRIBING,
+    AWAITING_CONFIRMATION,
+    ANSWER_PROCESSING,
     CLOSED
 }

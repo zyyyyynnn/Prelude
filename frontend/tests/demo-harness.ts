@@ -655,6 +655,8 @@ export async function installVoiceLane(page: Page) {
         // Never settles: `speaking` holds until the frame is captured.
         return new Promise<void>(() => undefined)
       }
+      pause() {}
+      removeAttribute() {}
       finish() {
         this.onended?.()
       }

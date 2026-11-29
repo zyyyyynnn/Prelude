@@ -38,30 +38,60 @@ public class VoiceInterviewTurnService {
     @Qualifier("ttsTaskExecutor")
     private final SessionKeyedSerialExecutor ttsTaskExecutor;
 
-    public void processTurn(Long accountId, Long sessionId, byte[] audioBytes, VoiceTurnEventSink sink) {
-        voiceTurnExecutor.executeForSession(sessionId, () -> runTurn(accountId, sessionId, audioBytes, sink));
+    public void transcribe(Long accountId, Long sessionId, byte[] audioBytes, VoiceTurnEventSink sink) {
+        voiceTurnExecutor.executeForSession(sessionId, () -> runTranscription(accountId, sessionId, audioBytes, sink));
     }
 
-    private void runTurn(Long accountId, Long sessionId, byte[] audioBytes, VoiceTurnEventSink sink) {
+    private boolean requireOngoing(Long accountId, Long sessionId, VoiceTurnEventSink sink) {
+        if (!sink.isCurrent()) {
+            return false;
+        }
+        if (!interviewSessionGuard.isOngoing(accountId, sessionId)) {
+            sink.error("面试会话不可用，请刷新后重试");
+            sink.invalidate();
+            return false;
+        }
+        return true;
+    }
+
+    private void runTranscription(Long accountId, Long sessionId, byte[] audioBytes, VoiceTurnEventSink sink) {
+        boolean transcriptReady = false;
         try {
-            if (!sink.isCurrent()) {
-                return;
-            }
-            if (!interviewSessionGuard.isOngoing(accountId, sessionId)) {
-                sink.error("面试会话不可用，请刷新后重试");
-                sink.invalidate();
+            if (!requireOngoing(accountId, sessionId, sink)) {
                 return;
             }
 
             sink.status("stt_processing");
             String transcribed = voiceService.speechToText(accountId, audioBytes, "voice.webm");
             if (transcribed == null || transcribed.trim().isEmpty()) {
-                sink.error("网络状况不佳，已为您切回文字模式");
+                sink.error("没有识别到语音内容，请重试或使用文字输入");
                 return;
             }
             if (!sink.isCurrent()) {
                 return;
             }
+            sink.transcriptReady(transcribed.trim());
+            transcriptReady = true;
+        } catch (RuntimeException error) {
+            log.error("Voice transcription failed", error);
+            sink.error("网络状况不佳，已为您切回文字模式");
+        } finally {
+            if (!transcriptReady) {
+                sink.transcriptionFinished();
+            }
+        }
+    }
+
+    public void processConfirmedAnswer(Long accountId, Long sessionId, String content, VoiceTurnEventSink sink) {
+        voiceTurnExecutor.executeForSession(sessionId, () -> runConfirmedAnswer(accountId, sessionId, content, sink));
+    }
+
+    private void runConfirmedAnswer(Long accountId, Long sessionId, String content, VoiceTurnEventSink sink) {
+        try {
+            if (!requireOngoing(accountId, sessionId, sink)) {
+                return;
+            }
+
             sink.status("tts_processing");
 
             StringBuilder sentenceBuilder = new StringBuilder();
@@ -70,11 +100,11 @@ public class VoiceInterviewTurnService {
             AtomicBoolean ttsTimedOut = new AtomicBoolean(false);
 
             InterviewTurnResult result = interviewTurnPort.execute(
-                new InterviewTurnCommand(sessionId, accountId, transcribed, false),
+                new InterviewTurnCommand(sessionId, accountId, content, false),
                 new InterviewTurnSink() {
                     @Override
                     public void userAccepted(InterviewUserTurnSnapshot userTurn) {
-                        sink.userText(userTurn.content());
+                        sink.userAccepted(userTurn.messageId(), userTurn.content());
                     }
 
                     @Override
@@ -103,7 +133,6 @@ public class VoiceInterviewTurnService {
                 ));
             }
             awaitTtsFutures(ttsFutures, TTS_AWAIT_SECONDS, sessionId, sink, ttsFailed, ttsTimedOut);
-            sink.status("speech_end");
 
             if (sink.isCurrent()) {
                 triggerJudge(result.session().sessionId(), result.userTurn(), sink);
@@ -151,7 +180,7 @@ public class VoiceInterviewTurnService {
             log.warn("TTS generation failed, fallback to text-only: {}", error.getMessage());
             log.debug("TTS generation failure detail", error);
             ttsFailed.set(true);
-            sink.error("网络状况不佳，已为您切回文字模式");
+            sink.error("语音合成失败，继续显示文字回答", false);
         }
     }
 
@@ -177,12 +206,12 @@ public class VoiceInterviewTurnService {
             } else {
                 log.warn("TTS await timed out after {}s for session {}", timeoutSeconds, sessionId);
             }
-            sink.error("网络状况不佳，已为您切回文字模式");
+            sink.error("语音合成失败，继续显示文字回答", false);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             ttsTimedOut.set(true);
             ttsFailed.set(true);
-            sink.error("网络状况不佳，已为您切回文字模式");
+            sink.error("语音合成失败，继续显示文字回答", false);
         } catch (ExecutionException executionFailure) {
             log.debug("TTS synthesis raised during turn for session {}: {}", sessionId, executionFailure.getMessage());
         }

@@ -20,7 +20,7 @@ interview voice     activity  telemetry
 | 模块        | 运行时职责                                     | 对外面                                           |
 | ----------- | ---------------------------------------------- | ------------------------------------------------ |
 | `identity`  | 账户、认证、Profile 与账户隔离                 | `identity::api`、`identity::security`            |
-| `settings`  | 账号级设置聚合边界                             | 路线图占位，见下文                               |
+| `settings`  | 路线图占位；模型 Configuration 与 BYOK 凭据 UX | 见下文 |
 | `llm`       | 模型路由、BYOK、执行快照、Embed 与语音模型接入 | `llm::api`                                       |
 | `tools`     | Tool 治理与 MCP 边界                           | 路线图占位，见下文                               |
 | `context`   | 混合检索、chunk 持久化与索引重建               | 根包 `RetrievalPort`                             |
@@ -28,7 +28,7 @@ interview voice     activity  telemetry
 | `artifact`  | 训练报告、Analytics 与正式成果发布             | 模块内 `ArtifactCommandApi` / `ArtifactQueryApi` |
 | `assets`    | Asset、附件、对象存储与耐久删除                | `assets::integration`                            |
 | `jobs`      | 耐久后台任务、租约与事件发布恢复               | `jobs::integration`                              |
-| `resume`    | PDF 导入、解析与简历上下文投影                 | `resume::integration`                            |
+| `resume`    | PDF 导入、解析、删除、资源列表与面试上下文投影 | `resume::integration`                            |
 | `position`  | 内置岗位与用户自定义岗位                       | `position::catalog`                              |
 | `documents` | 文档识别、受限解析与文本提取                   | `documents::extraction`                          |
 | `interview` | 面试会话、消息、阶段、评估与报告入口           | `interview::integration`                         |
@@ -48,7 +48,7 @@ interview voice     activity  telemetry
 | HTTP 适配器      | 控制器位于模块 `web` 包；`HealthController` 与 `GlobalExceptionHandler` 是根包全局横切                                   |
 | Port 用途        | 隔离外部基础设施、框架或跨模块接口；无边界收益的普通内部类直接表达职责                                                   |
 
-九个具名接口及其声明包：
+九个逻辑具名接口及其十二个声明包：
 
 | 具名接口                 | 声明包                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------- |
@@ -85,9 +85,10 @@ interview voice     activity  telemetry
 | `llm`         | 拥有 DeepSeek 与三种自定义协议、模型路由和 BYOK；调用方显式传入 account id；可变 Configuration 只影响新快照，执行按 `ModelExecutionSnapshot` 读取；LLM 接口限流默认开启，可由部署显式关闭；不承载会话广播，逐帧广播由 `interview` 经 `activity.RealtimePort` 发出，因而不依赖 `activity`                                                                                                               |
 | `assets`      | 二进制真源是 `ObjectStoragePort`，local/CI 使用 VersityGW，`S3ObjectStorageAdapter` 是唯一实现；`AssetRepository` 统一模块内 Asset 持久化；上传按 `PENDING_UPLOAD → READY`；stale PENDING 由模块内有界 reconciler 清理；删除先同事务登记耐久意图，再由有界 worker 租约重试并幂等删除对象与元数据；下载先授权，再发短 TTL 预签名 URL                                                                    |
 | `documents`   | 按魔数与 canonical MIME 识别 PDF、DOCX、UTF-8 文本与图片；PDF/DOCX 在限定堆内存的独立 JVM 解析；实施硬超时、页数/像素上限与 DOCX 解压上限                                                                                                                                                                                                                                                              |
-| `resume`      | 拥有 PDF 导入、技能/项目解析、资源列表与面试上下文投影；不提供可编辑或版本化工作区                                                                                                                                                                                                                                                                                                                     |
+| `resume`      | 拥有 PDF 导入、解析、删除、资源列表与面试上下文投影                                                                                                                                                                                                                                                                                                                                             |
 | `position`    | 拥有内置岗位与用户自定义岗位                                                                                                                                                                                                                                                                                                                                                                           |
 | `interview`   | 拥有置顶、消息序号、显式阶段、回答评估与确定性状态转换；`pinned_at` 落在 `interview_session`，排序与过滤在内存完成；消息与阶段细节见下表                                                                                                                                                                                                                                                               |
+| `voice`       | 拥有 WebSocket 连接、音频缓冲、STT 转录与按句 TTS；停止录音只回传 composer 草稿，`submit` 确认后经 `interview` 集成 Port 提交回答；连接状态显式区分录音、转写、待确认、回答处理与关闭 |
 | `artifact`    | 拥有训练报告与 Analytics，不回写简历；正式成果模型见下文；报告异步任务归 `jobs`                                                                                                                                                                                                                                                                                                                        |
 | `jobs`        | 调度器回收租约过期的 RUNNING 任务并补投 Modulith 未完成事件；根包 `SchedulingConfig` 开启 `@EnableScheduling`；`prelude.jobs.scheduling-enabled` 可整体关闭；租约回收以 CAS 领取且有批量上限；事件补投有批量与最大在途上限；当前依赖单实例调度，不宣称跨实例去重                                                                                                                                       |
 | Redis         | 认证 Session 与实时广播                                                                                                                                                                                                                                                                                                                                                                                |
@@ -128,7 +129,7 @@ interview voice     activity  telemetry
 
 | 规则             | 契约                                                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 关系数据库       | MySQL 是唯一关系数据库；资源所有权统一为 `account_id`                                                            |
+| 关系数据库       | MySQL 是唯一关系数据库；直接持有业务数据的表使用 `account_id`，子资源经父聚合隔离账户                                                                                                                  |
 | DDL owner        | Flyway 是唯一 DDL 执行器；migration 位于 `backend/src/main/resources/db/migration/`                              |
 | 版本序列         | 单一全局版本序列；baseline 为 `V20260830__establish_prelude_schema.sql`，其后使用 `V<日期>__<语义>.sql` 增量文件 |
 | 已应用版本       | 版本文件一旦应用即保持字节不变；索引、约束与列变更走新增版本文件                                                 |
@@ -138,35 +139,35 @@ interview voice     activity  telemetry
 
 ## 路线图占位模块
 
-四个模块只保留 `package-info.java` 拓扑占位，由 `ApplicationModulesTest` 锁定为 16 模块契约。它们是开放 Issue 对应的显式路线图契约，不是死代码；Issue 关闭、被替代或正式开工时重新评估，未满足条件前不填充、不删除。
+四个模块只保留 `package-info.java` 拓扑占位，由 `ApplicationModulesTest` 锁定为 16 模块契约。职责由后续能力契约定义，当前运行时继续使用既有模块。
 
-| 模块 / Issue                                                        | 保留职责                                                        | 当前运行时落点                                        | 重新评估条件                                                                                            |
-| ------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `agent` / [#37](https://github.com/zyyyyynnn/Prelude/issues/37)     | LangGraph4j 面试执行、durable checkpoint、HITL 审批与可恢复 Run | `interview` / `llm` 直接完成编排                      | Issue 批准图运行时、Run/Step/Approval 持久化与 MySQL 真源方案，并明确 checkpoint 一致性、幂等与恢复验收 |
-| `tools` / [#42](https://github.com/zyyyyynnn/Prelude/issues/42)     | ToolDefinition、权限、风险与 MCP 配置                           | Tool binding 经 `ModelExecutionPort.ToolBinding` 传入 | Issue 批准 Tool 元数据、`deny > ask > allow` 权限、MCP egress 与副作用幂等边界                          |
-| `settings` / [#45](https://github.com/zyyyyynnn/Prelude/issues/45)  | 模型 Configuration 与 BYOK 凭据的用户体验                       | Profile 在 `identity`，模型 Configuration 在 `llm`    | 仅出现新的账户级配置真源时再评估；不得复制 Profile、模型表或 Composer 的 per-run 选择                   |
-| `telemetry` / [#46](https://github.com/zyyyyynnn/Prelude/issues/46) | Trace、不可变 Usage ledger、Eval 与 Release Gates               | `llm` 发布 `LlmUsageRecorded`，无消费模块             | Issue 批准 Micrometer/OpenTelemetry、usage 幂等、成本未知语义与可选 Langfuse 边界                       |
+| 模块        | 后续能力契约方向                                                                 | 当前运行时落点                                                                                           |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `agent`     | LangGraph4j 面试执行、durable checkpoint、HITL 审批与可恢复 Run                    | `interview` / `llm` 直接完成编排                                                                          |
+| `tools`     | ToolDefinition、权限、风险与 MCP 配置                                            | Tool binding 经 `ModelExecutionPort.ToolBinding` 传入                                                      |
+| `settings`  | 模型 Configuration 与 BYOK 凭据的用户体验                                        | Profile 归 `identity`；配置读写经 `llm`；Composer 保留 per-run 模型选择                                    |
+| `telemetry` | Trace、不可变 Usage ledger、Eval 与 Release Gates                                | `llm` 发布 `LlmUsageRecorded`，当前无消费模块                                                              |
 
-LangGraph4j 与 MCP SDK 当前无生产引用；依赖保留服务于上述开放契约。`FrameworkLeakageTest` 禁止它们与 Spring stereotype、Jackson、持久化框架进入 `domain`，为落地时保留隔离边界。拓扑调整必须同步模块占位、`allowedDependencies`、本表与验证器。
+运行时仅声明 LangGraph4j 依赖，`src/main` 当前无引用。MCP SDK 尚未引入；`FrameworkLeakageTest` 禁止未来 MCP 类型与 Spring stereotype、Jackson、持久化框架进入 `domain`，并禁止根包消费四个占位模块。拓扑调整必须同步模块占位、`allowedDependencies`、本表与验证器。
 
 ## Artifact 正式成果发布模型
 
 | 项         | 决策                                                                                                                                                 |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 当前消费者 | 无生产消费者；报告当前直接存入 `interview_session.summary_report` 并供 Analytics 使用                                                                |
-| 保留契约   | [#36](https://github.com/zyyyyynnn/Prelude/issues/36) 的公共契约、`artifact` / `artifact_version` 表、领域类型与测试继续保留                         |
-| 发布入口   | 只有 `ArtifactCommandApi.publishVersion`；其他模块不得直接写表                                                                                       |
-| 版本语义   | 按 `(accountId, kind)` 定位 Artifact；版本号由数据库约束分配，并发冲突有限重试；已发布版本不可变，新内容创建下一版本                                 |
+| 保留契约   | `artifact` / `artifact_version` 表、领域类型、公共 API 与测试                                                       |
+| 发布入口   | `ArtifactCommandApi.publishVersion(PublishVersionCommand)`；其他模块经该 API 发布                                                                         |
+| 版本语义   | 按 `(accountId, kind)` 定位 Artifact；服务端递增分配版本号，数据库唯一约束处理并发冲突并有限重试；已发布版本不可变，新内容创建下一版本                   |
 | 内容引用   | 版本通过可选 `assetId` 引用本账户 READY Asset；发布前校验所有权                                                                                      |
 | Provenance | 使用业务 ID/revision，不使用 SHA 充当 Artifact provenance                                                                                            |
-| 接入条件   | 出现 Interview Report、Resume Export 等真实消费者时，经 Named Interface/API 接入，并补齐跨模块账户隔离、不可变版本、Asset 生命周期与 provenance 验收 |
-| 移除条件   | 明确由后续架构决策替代 #36，且无消费者、无已发布数据；在带数据迁移与保留审批的前提下，同一次变更移除表、API、类型与旧契约测试                        |
+| 接入条件   | 出现面试报告等当前正式成果的生产消费者时，经 Named Interface/API 接入，并验证账户隔离、不可变版本、Asset 生命周期与 provenance                 |
+| 移除条件   | 后续架构决策明确替代该契约，且无消费者、无已发布数据；在带数据迁移与保留审批的前提下，同一次变更移除表、API、类型与旧契约测试                        |
 
 ## 命名规约
 
 | 范围     | 规约                                                                                              |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| 领域主体 | 统一 `Account`；对外兼容称谓保留 `User`                                                           |
+| 领域主体 | 领域使用 `Account`；对外 API 使用 `User`                                                   |
 | 模型档案 | 领域称 `Profile`；对外读写称 `Configuration`                                                      |
 | 模型     | 读模型用 `Response`/`View`，写模型用 `Request`/`Command`                                          |
 | 测试夹具 | Mockito 用 `verify*`，AssertJ 用 `assert*`，JDBC 直写用 `select*`/`update*`，Captor 用 `capture*` |
@@ -177,19 +178,18 @@ LangGraph4j 与 MCP SDK 当前无生产引用；依赖保留服务于上述开�
 | 验证器                                                                 | 断言                                                                                                                                                                                                                                   |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ApplicationModulesTest`                                               | 恰好 16 个模块；`ApplicationModules.verify()` 通过                                                                                                                                                                                     |
-| `FrameworkLeakageTest`                                                 | `domain` 不依赖 Spring AI、LangGraph4j、MCP SDK、AWS SDK、Spring stereotype、Jackson、MyBatis-Plus 或 Apache IBatis；`api` 不依赖持久化与 Web；`application` 不依赖持久化、multipart、HTTP Session 或 `SseEmitter`；根包不依赖业务模块 |
+| `FrameworkLeakageTest`                                                 | `domain` 不依赖 Spring AI、LangGraph4j、MCP SDK 类型、AWS SDK、Spring stereotype、Jackson、MyBatis-Plus 或 Apache IBatis；`api` 不依赖持久化与 Web；`application` 不依赖持久化、multipart、HTTP Session 或 `SseEmitter`；根包不依赖业务模块 |
 | `InterviewSessionStatusTest`                                           | 会话生命周期只接受显式合法转换                                                                                                                                                                                                         |
 | `InterviewStageCatalogTest`                                            | 阶段目录、wire key、顺序与配额单一来源                                                                                                                                                                                                 |
 | `InterviewStagePolicyTest`                                             | 阶段归一化、顺序、不可回退与配额                                                                                                                                                                                                       |
-| `InterviewTurnCompletionTest`                                          | 助手消息、待答状态与阶段推进同事务；阶段失败回滚                                                                                                                                                                                       |
+| `InterviewTurnCompletionTest`                                          | 助手消息、待答状态、阶段推进与回复血缘的事务原子性；阶段失败回滚                                                                                                                                     |
 | `InterviewMessageStatusGateTest`                                       | 仅 `ongoing` 允许追加消息                                                                                                                                                                                                              |
 | `InterviewMessageOrderMySqlTest`                                       | 行锁、`seq_num` 与唯一键在 MySQL 并发追加下保持顺序                                                                                                                                                                                    |
 | `FinishInterviewStatusRaceTest`                                        | 并发收尾只领取一次 `ongoing → generating`                                                                                                                                                                                              |
 | `InterviewJudgeMySqlTest`                                              | 评估状态、错误持久化与重试幂等                                                                                                                                                                                                         |
-| `InterviewTurnCompletionTest`                                          | 助手回复血缘、消息与阶段事务原子性                                                                                                                                                                                                     |
 | `RunInterviewTurnRetryTest`                                            | 重试返回已有回复、拒绝跨会话消息且不重复调用模型                                                                                                                                                                                       |
 | `FlywayEmptySchemaMigrationTest`                                       | 独立空库从 baseline 迁移到当前版本                                                                                                                                                                                                     |
-| `DomainSingleSourceOfTruthTest`                                        | 禁止 Workspace/ProductArea/InterviewRun/ResumeWorkspace/ResumeTemplate 类型与表，锁定 resume 只读写入面                                                                                                                                |
+| `DomainSingleSourceOfTruthTest`                                        | 锁定 resume 导入与删除写入面，禁止编辑、版本与 patch；约束禁止领域类型与表，并将持久化访问限制在 infrastructure                                                              |
 | `AssetDeletionMySqlTest`                                               | 意图与业务删除同事务、并发登记、租约回收与存储失败恢复                                                                                                                                                                                 |
 | `BackgroundJobAmqpContractTest`                                        | 提交后事件解码、Job 执行与 DLQ                                                                                                                                                                                                         |
 | `BackgroundJobPublicationRecoveryTest`                                 | 外发失败后 publication 保持耐久并可重投                                                                                                                                                                                                |
@@ -199,7 +199,7 @@ LangGraph4j 与 MCP SDK 当前无生产引用；依赖保留服务于上述开�
 | `InterviewRetrievalSourceAdapterTest` / `InMemoryRetrievalAdapterTest` | 从已提交会话源重建统一文档、索引恢复与 embedding 回退                                                                                                                                                                                  |
 | `ArtifactPublishServiceTest`                                           | 不可变递增版本与 Asset 账户校验                                                                                                                                                                                                        |
 
-## 依赖台账
+## 主要运行时依赖
 
 | 依赖                          | 许可证                      | 用途与边界                                                   |
 | ----------------------------- | --------------------------- | ------------------------------------------------------------ |
@@ -212,7 +212,7 @@ LangGraph4j 与 MCP SDK 当前无生产引用；依赖保留服务于上述开�
 | AWS SDK for Java v2           | Apache-2.0                  | `assets` 模块内 S3 兼容对象存储                              |
 | MyBatis-Plus                  | Apache-2.0                  | 模块内持久化 adapter                                         |
 | Spring AI                     | Apache-2.0                  | `llm` 模块内的模型框架边界                                   |
-| LangGraph4j                   | Apache-2.0                  | 已声明未使用；服务 `agent` 开放路线图契约，`src/main` 无引用 |
+| LangGraph4j                   | Apache-2.0                  | 已声明，`src/main` 当前无引用                   |
 | MySQL Connector/J             | GPL-2.0 with FOSS exception | MySQL runtime 驱动                                           |
 
 依赖清单与解析结果以 `backend/pom.xml` 为唯一真源。

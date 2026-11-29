@@ -11,7 +11,7 @@ public interface VoiceTurnEventSink {
 
     void status(String status);
 
-    void userText(String text);
+    void userAccepted(long messageId, String content);
 
     void assistantText(String chunk);
 
@@ -19,11 +19,19 @@ public interface VoiceTurnEventSink {
 
     void judge(int score, String hint);
 
-    void error(String message);
+    void error(String message, boolean terminal);
+
+    default void error(String message) {
+        error(message, true);
+    }
 
     boolean isCurrent();
 
     void invalidate();
+
+    void transcriptReady(String text);
+
+    void transcriptionFinished();
 
     void turnFinished();
 }

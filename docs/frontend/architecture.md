@@ -42,8 +42,8 @@ frontend/src/
 | `interview` | 开面配置、会话、文字流、语音编排与报告入口                                                                                               |
 | `report`    | 报告解析、展示与 PDF 打印导出                                                                                                            |
 | `analytics` | 面试趋势、能力分数与薄弱点；目录名与组件 `AnalyticsPage`、路由 `/analytics`、接口 `/api/analytics/*` 与后端 `AnalyticsQueryService` 一致 |
-| `settings`  | 主题与模型配置的管理入口；简历数据归 `resume`、岗位数据归 `position`、账户资料归 `profile`，`settings` 只做跨模块管理入口                |
-| `profile`   | 头像解码与账户 Profile 展示                                                                                                              |
+| `settings`  | 跨模块管理壳、主题与模型配置界面；简历数据归 `resume`、岗位数据归 `position`、账户资料归 `profile`                |
+| `profile`   | 资料读写、密码修改、头像上传与解码                                                                                      |
 
 ## 状态所有权
 
@@ -101,7 +101,7 @@ frontend/src/
 | `report`    | `StructuredReport`、`ReportPanel`、报告打印与报告类型                    |
 | `settings`  | `SettingsNavigation`、`ThemeChoiceGroup`、设置上下文、主题与模型配置取数 |
 | `profile`   | Profile 读写与 query keys；入口提供资料面板的懒加载包装                  |
-| `interview` | 模型配置类型；composer、session list 与流处理留在具名文件                |
+| `interview` | 模型配置类型、`AnswerComposerSurface`、`InterviewSetupComposer`、`SessionGroup`、`SessionGroupLabel`、`useSessionList`；流处理留在 `components/interview-turn-stream.ts` 与 `components/useInterviewSession.ts` |
 
 组合器把状态留在内部时，实验台冻结呈现走无状态呈现层，例如 `AnswerComposerSurface`。feature 负责取数与把领域类型映射成原始 props；`AppShell` 与面试、报告页保留查询与回调的薄封装。模型配置 query key 包含 account id，旧账号的保存、发现与能力检测回调不得写入新账号缓存。
 
@@ -118,7 +118,7 @@ frontend/src/
 | Query 加载态   | 以数据源为准，使用 `isPending`                                                                                         |
 | 样式治理       | BEM 表达组件内部结构；依赖 `:hover`/`:focus` 的状态注册为 `@utility`；跨组件状态用 Tailwind `group`/`peer` 与 `data-*` |
 | primitive 前缀 | `shared/ui` primitive 使用 `ui-`                                                                                       |
-| 产品命名空间   | 保留 `prelude-theme-change`、`prelude-theme-preference`、`prelude-user-id`、`prelude_schema`                           |
+| 产品命名空间   | 保留 `prelude-theme-change`、`prelude-theme-preference`                                                           |
 | 新边界         | 优先使用 `data-slot`                                                                                                   |
 
 ## 验证器

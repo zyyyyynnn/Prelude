@@ -12,7 +12,7 @@ Prelude 使用克制的暖色纸感视觉。页面背景、组件表面、文字
 - `--color-surface`：组件与浮层表面。
 - `--color-surface-hover`：hover 表面。
 - `--color-surface-muted`：弱强调表面。
-- `--color-text-primary`、`--color-text-secondary`、`--color-text-tertiary`：三级文本。三级文本是上下文层级，在其实际落到的每个表面（`--color-surface`、`--color-surface-muted`）上都满足 WCAG AA（4.5:1）；浅色取值 `#666561`（muted 4.73:1 / surface 5.43:1）。轻量化只用色值表达。
+- `--color-text-primary`、`--color-text-secondary`、`--color-text-tertiary`：三级文本。三级文本是上下文层级，在 `surface` 与 `surface-muted` 上均满足 WCAG AA 4.5:1；具体色值见 `index.css`。轻量化只用色值表达。
 - `--color-brand`：品牌强调。
 - `--color-accent-solid`、`--color-accent-solid-hover`、`--color-accent-text`、`--color-text-on-accent`：从品牌色派生的交互角色，分别用于实心动作、悬停、选中态文本与其前景；小号文本与实心动作的对比度职责归 accent 角色。
 - `--color-border`、`--color-border-warm`：边界。
@@ -81,9 +81,9 @@ Prelude 使用克制的暖色纸感视觉。页面背景、组件表面、文字
 | `type-lead`           | 页面导语（正文 + 阅读宽度）            | sans `sm` / regular / `relaxed` / secondary / `--layout-lead-max-inline-size` |
 | `type-meta`           | 计数、时间、辅助说明                   | sans `xs` / regular / `compact` / tertiary                                    |
 
-行高由字号决定：同一字号只对应一种行高。角色表收的是重复配对；一处出现的组合用原子类显式写，同一组合在两个及以上拥有者里重复才升为角色；调用点使用角色名。
+每个排版角色固定字号、行高、字重与颜色，具体值以 `frontend/src/shared/styles/index.css` 中对应的 `@utility` 为准；页面选择角色，同一组合在两个及以上拥有者里重复时升为角色。
 
-标题角色与 DOM 层级一一对应：`h1` 用 `type-hero`（页面主标题）、`type-document-title`（打印文档面，不随视口放大）或 `workspace-header__title`，`h2` 用 `type-title`，`h3` 用 `type-subtitle`，字段与条目名用 `type-label`。`Panel` 按 `level` 选出 `h2`/`h3` 与对应角色。
+标题角色限定 `h1`–`h3`：`h1` 用 `type-hero`（页面主标题）、`type-document-title`（打印文档面，不随视口放大）或 `workspace-header__title`，`h2` 用 `type-title`，`h3` 用 `type-subtitle`，字段与条目名用 `type-label`。`Panel` 按 `level` 选出 `h2`/`h3` 与对应角色。
 
 排版取值以实际渲染值为准。
 
@@ -147,11 +147,11 @@ Dialog、Confirm 与 Toast 使用同一表面语义；遮罩使用 `--mask-overl
 - `level` 决定标题用 `h2` 还是 `h3`，并随之选择 `type-title` 或 `type-subtitle`；`eyebrow` 是标题上方的 `type-eyebrow`，`description` 是标题下方的 `type-meta`，`actions` 是右侧操作区，`footer` 是带上下边界的底部动作条。
 - 高程卡片只有一个拥有者：`shared/ui/card.tsx` 的 `Card`。`Panel layout="card"` 与不带标题行的同高程块（数据看板的记分卡）都经它渲染，圆角、边界、`--spacing-lg` 内边距与 `elevated-whisper` 只此一处；卡内堆叠间距由组件的 `stack` 决定。内嵌卡片是 `shared/ui/inset-card.tsx` 的 `InsetCard`（`ScoreTile` 与薄弱点条目共用）。
 
-全项目只有一种细分割线：`--border-width-default` 1px + `--color-border`，只画在 `--color-surface` 上（侧栏主操作下方那条线即基准，线色对表面色对比度 1.10）。`--color-border-warm` 是控件自身的边。`--color-line-decor` 服务落在页面底色 `--color-bg` 上的装饰线，当前用于登录卡边缘；同一条线换到页面底色上时 `--color-border` 只有 1.05 对比度，等于没画，所以底色上的线必须用装饰线色（亮 1.55、暗 2.03）。更强的分层感来自间距与标题层级。
+全项目只有一种细分割线：`--border-width-default` 1px + `--color-border`，只画在 `--color-surface` 上（侧栏主操作下方那条线即基准）。`--color-border-warm` 是控件自身的边。`--color-line-decor` 服务落在页面底色 `--color-bg` 上的装饰线；`--color-border` 在页面底色上对比度不足，因此该位置使用装饰线色。更强的分层感来自间距与标题层级。
 
 一条分割线两侧都有留白，且两侧由同一个容器给出：线附着在上方块时，上方由该块的 `padding` 给出、下方由容器的 `gap` 给出；附着在下方块时反之。面板内部再分层时，小节容器写 `grid gap-sm border-t border-border pt-md`，配合父容器的 `gap-md` 让细线上下各 16px，小节标题与其控件按 `--spacing-sm` 8px 绑定。设置弹窗的「修改密码」与「高级设置」即此形态，组件实验台的 Field 面板给出同一份样例。
 
-语音输入与输入区分离：文字框在两种模式下都常驻可编辑，识别出的转录只写进草稿、由候选人自己发送。尾部操作区两种模式同构——切换图标、（语音模式下）`按住说话`、`发送` 图标，全部 `--ui-height-control` 一方盒、右端收口。`发送` 用图标：旁边可能站着 `按住说话`，两个带词的实心按钮会互相抢权重，而层级已经由尺寸表达；空草稿时它带着禁用态常驻，操作区不因输入而重排。
+语音输入与输入区分离：停止录音后，STT 转录进入 composer 草稿，由用户点击发送后才提交回答。文字框在两种模式下都常驻可编辑。尾部操作区两种模式同构——切换图标、（语音模式下）`按住说话`、`发送` 图标，全部 `--ui-height-control` 一方盒、右端收口。`发送` 用图标，与可能同时出现的 `按住说话` 文字标签形成主次；空草稿时它带着禁用态常驻，操作区不因输入而重排。
 
 录音反馈收在 `按住说话` 内部：按下时标签淡出、`VoiceLevelMeter` 覆盖在同一盒子里（标签继续撑宽，控件在手指下保持尺寸），处理中复用按钮自己的 loading 态，面试官语音回放期间按钮为禁用。reduced-motion 下电平只采样一帧，读数保留、泵动消失。
 

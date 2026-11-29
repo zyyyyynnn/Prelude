@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
 
     private static final int MAX_BUFFERED_AUDIO_BYTES = 20 * 1024 * 1024;
+    private static final int MAX_ANSWER_LENGTH = 4_000;
     private static final int SEND_TIME_LIMIT_MS = 10_000;
     private static final int SEND_BUFFER_LIMIT_BYTES = 4 * 1024 * 1024;
 
@@ -127,12 +128,15 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
                 start(connection, accountId, requestMap);
             } else if ("stop".equalsIgnoreCase(type)) {
                 stop(connection, accountId);
+            } else if ("submit".equalsIgnoreCase(type)) {
+                submit(connection, accountId, requestMap);
             }
         }
     }
 
     private void start(VoiceConnection connection, Long accountId, Map<String, Object> request) {
-        if (connection.state == VoiceConnectionState.PROCESSING) {
+        if (connection.state == VoiceConnectionState.TRANSCRIBING
+            || connection.state == VoiceConnectionState.ANSWER_PROCESSING) {
             sendJson(connection, Map.of("type", "error", "message", "正在处理上一轮语音，请稍后再试"));
             return;
         }
@@ -168,9 +172,30 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
         connection.buffer.reset();
         long generation = ++connection.generation;
         Long sessionId = connection.sessionId;
-        connection.state = VoiceConnectionState.PROCESSING;
-        voiceInterviewTurnService.processTurn(
+        connection.state = VoiceConnectionState.TRANSCRIBING;
+        voiceInterviewTurnService.transcribe(
             accountId, sessionId, audioBytes, buildSink(connection, generation, sessionId));
+    }
+
+    private void submit(VoiceConnection connection, Long accountId, Map<String, Object> request) {
+        if (connection.state != VoiceConnectionState.AWAITING_CONFIRMATION || connection.sessionId == null) {
+            sendJson(connection, Map.of("type", "error", "message", "没有待确认的语音回答"));
+            return;
+        }
+        String content = request.get("text") instanceof String value ? value.trim() : "";
+        if (content.isEmpty()) {
+            sendJson(connection, Map.of("type", "error", "message", "回答内容不能为空"));
+            return;
+        }
+        if (content.length() > MAX_ANSWER_LENGTH) {
+            sendJson(connection, Map.of("type", "error", "message", "单次回答不能超过4000字符"));
+            return;
+        }
+        long generation = ++connection.generation;
+        Long sessionId = connection.sessionId;
+        connection.state = VoiceConnectionState.ANSWER_PROCESSING;
+        voiceInterviewTurnService.processConfirmedAnswer(
+            accountId, sessionId, content, buildSink(connection, generation, sessionId));
     }
 
     private VoiceTurnEventSink buildSink(VoiceConnection connection, long generation, Long sessionId) {
@@ -181,8 +206,9 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
             }
 
             @Override
-            public void userText(String text) {
-                sendIfCurrent(connection, generation, sessionId, Map.of("type", "user_text", "text", text));
+            public void userAccepted(long messageId, String content) {
+                sendIfCurrent(connection, generation, sessionId,
+                    Map.of("type", "user_accepted", "id", messageId, "text", content));
             }
 
             @Override
@@ -201,8 +227,9 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
             }
 
             @Override
-            public void error(String message) {
-                sendIfCurrent(connection, generation, sessionId, Map.of("type", "error", "message", message));
+            public void error(String message, boolean terminal) {
+                sendIfCurrent(connection, generation, sessionId,
+                    Map.of("type", "error", "message", message, "terminal", terminal));
             }
 
             @Override
@@ -224,9 +251,31 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
             }
 
             @Override
+            public void transcriptReady(String text) {
+                synchronized (connection) {
+                    if (connection.isCurrent(generation, sessionId)) {
+                        sendJson(connection, Map.of("type", "status", "status", "transcript_ready"));
+                        sendJson(connection, Map.of("type", "user_text", "text", text));
+                        connection.state = VoiceConnectionState.AWAITING_CONFIRMATION;
+                    }
+                }
+            }
+
+            @Override
+            public void transcriptionFinished() {
+                synchronized (connection) {
+                    if (connection.isCurrent(generation, sessionId)) {
+                        connection.generation++;
+                        connection.state = VoiceConnectionState.IDLE;
+                    }
+                }
+            }
+
+            @Override
             public void turnFinished() {
                 synchronized (connection) {
                     if (connection.isCurrent(generation, sessionId)) {
+                        sendJson(connection, Map.of("type", "status", "status", "speech_end"));
                         connection.generation++;
                         connection.state = VoiceConnectionState.RECORDING;
                     }
@@ -291,10 +340,22 @@ public class VoiceWebSocketHandler extends AbstractWebSocketHandler {
         }
 
         private boolean isCurrent(long generation, Long sessionId) {
-            return state != VoiceConnectionState.CLOSED
-                && this.generation == generation
-                && Objects.equals(this.sessionId, sessionId)
-                && sessionValidity.isActive(authSessionId, accountId);
+            if (state == VoiceConnectionState.CLOSED
+                || this.generation != generation
+                || !Objects.equals(this.sessionId, sessionId)) {
+                return false;
+            }
+            if (sessionValidity.isActive(authSessionId, accountId)) {
+                return true;
+            }
+            state = VoiceConnectionState.CLOSED;
+            this.generation++;
+            try {
+                session.close(CloseStatus.POLICY_VIOLATION.withReason("session revoked"));
+            } catch (IOException error) {
+                log.warn("Failed to close revoked voice connection {}", session.getId(), error);
+            }
+            return false;
         }
     }
 }
