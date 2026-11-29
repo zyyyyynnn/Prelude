@@ -67,7 +67,7 @@ class InterviewJudgeMySqlTest {
 
     @Test
     void recoverySelectsOnlyOldPendingUserMessagesAndUsesTheFrozenSnapshot() {
-        long sessionId = InterviewDataFixtures.sessionInProgress(jdbc, "judge-recovery");
+        long sessionId = prepareSession("judge-recovery");
         LocalDateTime old = LocalDateTime.now().minusMinutes(10);
         addMessage(sessionId, "assistant", "请介绍项目", 0, null, old);
         InterviewMessage answer = addMessage(sessionId, "user", "候选人回答", 1, AssessmentStatus.PENDING, old);
@@ -101,7 +101,7 @@ class InterviewJudgeMySqlTest {
 
     @Test
     void anUnscoredAnswerIsNotSubmittedAgain() {
-        long sessionId = InterviewDataFixtures.sessionInProgress(jdbc, "judge-unscored");
+        long sessionId = prepareSession("judge-unscored");
         LocalDateTime old = LocalDateTime.now().minusMinutes(10);
         addMessage(sessionId, "assistant", "请介绍项目", 0, null, old);
         InterviewMessage answer = addMessage(sessionId, "user", "候选人回答", 1, AssessmentStatus.PENDING, old);
@@ -120,7 +120,7 @@ class InterviewJudgeMySqlTest {
 
     @Test
     void busyKeepsTheAnswerPendingWithoutCallingTheModel() {
-        long sessionId = InterviewDataFixtures.sessionInProgress(jdbc, "judge-busy");
+        long sessionId = prepareSession("judge-busy");
         LocalDateTime old = LocalDateTime.now().minusMinutes(10);
         addMessage(sessionId, "assistant", "请介绍项目", 0, null, old);
         InterviewMessage answer = addMessage(sessionId, "user", "候选人回答", 1, AssessmentStatus.PENDING, old);
@@ -137,6 +137,28 @@ class InterviewJudgeMySqlTest {
         }
     }
 
+    private long prepareSession(String username) {
+        long sessionId = InterviewDataFixtures.sessionInProgress(jdbc, username);
+        jdbc.update("""
+            INSERT INTO interview_contract (
+              account_id, session_id, resume_id, position_id, target_position, jd_text,
+              model_execution_snapshot_id, model, reasoning_level, workflow_version,
+              capability_versions_json, rubric_json, context_snapshot_id, context_snapshot_json, frozen_at
+            )
+            SELECT account_id, id, resume_id, position_id, target_position, jd_text,
+              model_execution_snapshot_id, 'test-model', 'AUTO', 'interview-chat',
+              JSON_OBJECT('chatPrompt', 'interview.chat', 'judgePrompt', 'interview.judge',
+                'reportPrompt', 'interview.report', 'summaryPrompt', 'interview.summary'),
+              JSON_OBJECT('scoreMin', 1, 'scoreMax', 10, 'hintMaxLength', 255),
+              UUID(),
+              JSON_OBJECT('documents', JSON_ARRAY(), 'prompts', JSON_OBJECT(
+                'chat', 'chat prompt', 'judge', 'judge prompt', 'report', 'report prompt', 'summary', 'summary prompt')),
+              created_at
+            FROM interview_session WHERE id = ?
+            """, sessionId);
+        return sessionId;
+    }
+
     private InterviewMessage addMessage(long sessionId, String role, String content, int seq,
                                         AssessmentStatus status, LocalDateTime createdAt) {
         InterviewMessage message = new InterviewMessage();
@@ -145,8 +167,22 @@ class InterviewJudgeMySqlTest {
         message.setContent(content);
         message.setSeqNum(seq);
         message.setAssessmentStatus(status);
+        if (status == AssessmentStatus.SCORED) {
+            message.setScore(7);
+        }
         message.setCreatedAt(createdAt);
         messages.add(message);
+        if ("user".equals(role)) {
+            jdbc.update("""
+                INSERT INTO interview_turn (account_id, session_id, user_message_id, status, started_at)
+                SELECT account_id, ?, ?, 'STARTED', ? FROM interview_session WHERE id = ?
+                """, sessionId, message.getId(), createdAt, sessionId);
+            jdbc.update("""
+                INSERT INTO interview_assessment (account_id, turn_id, user_message_id, status, score, assessed_at)
+                SELECT account_id, id, ?, ?, ?, ? FROM interview_turn WHERE user_message_id = ?
+                """, message.getId(), status == null ? "PENDING" : status.name(), message.getScore(),
+                status == AssessmentStatus.PENDING || status == null ? null : createdAt, message.getId());
+        }
         return message;
     }
 
