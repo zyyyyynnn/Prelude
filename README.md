@@ -1,7 +1,7 @@
 <div align="center">
   <img src="frontend/src/shared/brand/brand-logo.png" width="96" alt="Prelude 品牌标识">
   <h1 align="center" style="border-bottom: none">Prelude</h1>
-  <p><strong>AI 模拟面试、训练评估与职业成长分析工作台</strong></p>
+  <p><strong>AI 模拟面试与训练评估工作台</strong></p>
   <p>
     <a href="LICENSE"><img alt="MIT 许可证" height="24" src="https://img.shields.io/github/license/zyyyyynnn/Prelude?style=for-the-badge&amp;label=LICENSE&amp;labelColor=4B4A46&amp;color=786A63"></a>
     <img src="https://img.shields.io/badge/JDK-Java%2021-8D6352?style=for-the-badge&amp;labelColor=4B4A46" height="24" alt="Java 21" title="Java 21">
@@ -21,7 +21,7 @@
 
 ## 项目概览
 
-Prelude 以面试为核心，将面试准备、实时问答、结构化评估和训练分析组织在一个工作区中。简历、岗位、职位描述与通用附件作为面试上下文资源，为每场面试提供可控上下文。
+Prelude 以面试为核心，将面试准备、实时问答、结构化评估和训练分析组织在一个工作区中。简历、岗位、职位描述与通用附件作为面试上下文资源，为每场面试提供上下文输入。
 
 应用支持服务端会话、历史会话、文字与语音交互，以及按账号保存的自带密钥模型配置。身份支持密码登录与 Google/GitHub OAuth 绑定，会话存于 Redis，附件与头像等二进制以 Asset 形式存于 S3 兼容对象存储。当前仓库定位为本地开发与可验证的模块化架构。
 
@@ -34,13 +34,13 @@ Prelude 以面试为核心，将面试准备、实时问答、结构化评估和
 - 结构化评估：生成并安全展示结构化训练报告。
 - 训练分析：查看能力雷达、趋势和薄弱点。
 - 自带密钥模型配置：配置 DeepSeek 或受支持的自定义模型协议。
-- 账号与偏好：管理账号资料、主题和面试设置。
+- 账号与偏好：管理账号资料、主题与模型配置。
 
 ## 系统架构
 
 16 个应用模块的完整边界与依赖拓扑见[后端架构](docs/backend/architecture.md)。前端状态所有权与目录边界见[前端架构](docs/frontend/architecture.md)。陌生工程师从[60 分钟上手路径](docs/onboarding.md)开始，统一术语见[术语表](GLOSSARY.md)，当前架构决策见[ADR 索引](docs/adr/README.md)。
 
-四个占位模块对应仍开放的 Issue #37/#42/#45/#46，是显式路线图契约，不是死代码。Artifact 正式成果发布模型当前无生产消费者，但 #36 公共契约与数据库表作为预留能力保留；接入或移除条件见[Architecture Decision Records](docs/adr/README.md)。
+`agent`、`tools`、`settings`、`telemetry` 是拓扑占位模块，职责由后续能力契约定义。Artifact 发布契约与数据库表作为预留能力保留，当前无生产消费者。模块边界见[后端架构](docs/backend/architecture.md)，职责方向与接入边界见[架构决策记录](docs/adr/README.md)。
 
 ## 技术栈
 
@@ -94,7 +94,7 @@ npm --prefix frontend run dev
 
 ## 验证
 
-完整验证命令以 [本地开发](docs/setup.md#验证) 与 [界面质量体系](docs/quality/ui-quality-system.md) 为准。CI 先由 `detect` 识别代码与视觉证据变更：代码变更并行执行供应链、后端测试、前端静态检查与 Windows 浏览器分片；`release-smoke` 在运行时镜像与 SBOM 就绪后运行，并与漏洞扫描并行。`backend` 与 `frontend` 是始终完成的必需聚合检查，`frontend` 在代码变更时要求供应链成功；文档-only 变更会跳过重任务但不会让必需检查悬空。顺序与本地 Grype 复现见 [CI 顺序](docs/setup.md#ci-顺序)。
+完整验证命令以 [本地开发](docs/setup.md#验证) 与 [界面质量体系](docs/quality/ui-quality-system.md) 为准。CI 先由 `detect` 识别代码与视觉证据变更；代码变更时，`runtime-images`、`backend-tests`、`frontend-checks`、`frontend-browser` 并行执行，`runtime-images` 成功后 `supply-chain` 与 `release-smoke` 并行执行。`backend` 与 `frontend` 是始终完成的必需聚合检查，`frontend` 在代码变更时要求供应链成功；文档-only 变更会跳过重任务，聚合检查仍报告状态。顺序与本地 Grype 复现见 [CI 顺序](docs/setup.md#ci-顺序)。
 
 ## 仓库结构
 

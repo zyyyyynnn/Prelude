@@ -11,5 +11,5 @@
 | [Retrieval after-commit](retrieval-after-commit.md)         | 提交后索引、失效与可重建派生状态 |
 | [Evidence 内容哈希](evidence-content-hash.md)               | 前端输入修订与截图字节完整性     |
 | [Vite+ 与 Oxc 工具链](vite-plus-oxc-toolchain.md)           | 统一开发、检查、构建与验证       |
-| [路线图占位模块](roadmap-modules.md)                        | 四个开放 Issue 对应的显式契约    |
+| [路线图占位模块](roadmap-modules.md)                        | 拓扑占位模块的职责方向与当前边界  |
 | [Artifact 发布模型](artifact-publication-model.md)          | 无消费者的正式成果预留能力       |

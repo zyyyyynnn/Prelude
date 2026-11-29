@@ -124,7 +124,7 @@ Session 在每个模型 delta 前重新校验；失效会终止流，而不是�
 | 开面字段或上下文         | `interview/application/StartInterview`、`InterviewSetupComposer`               | Request DTO、检索文档、快照、前端类型              |
 | 消息或阶段规则           | `InterviewStageDefinition`、`InterviewStageManager`、`InterviewMessageService` | Flyway、状态 ADR、阶段/事务/并发测试               |
 | 文字流或评分展示         | `useInterviewSession`、`handleInterviewStreamEvent`、`InterviewJudgeService`   | 乐观回滚、PENDING 重试、SSE 事件契约               |
-| 语音                     | `voice`、`useVoiceInterview`、composer                                         | STT/TTS 降级、连接释放、Session 撤销、demo harness |
+| 语音                     | `voice`、`useVoiceInterview`、composer                                         | 停止录音进入草稿、发送后生成回答、STT/TTS 降级、连接释放、Session 撤销、demo harness |
 | 附件或删除               | `assets`、`AttachmentContextPort`                                              | READY 所有权、耐久删除意图、租约与 MySQL smoke     |
 | 报告或 Analytics         | `artifact`、`InterviewReportPort`、`jobs`                                      | Job fence、报告事务、结构化报告与前端解析          |
 | 公共 UI 组件             | `frontend/src/shared/ui/index.ts` 与具名实现                                   | `DESIGN.md`、token、architecture/UI/cascade 门禁   |
@@ -150,5 +150,4 @@ Session 在每个模型 delta 前重新校验；失效会终止流，而不是�
 
 - 能解释一次回答从 composer 到 `seq_num`、SSE、阶段推进与 judge 的完整路径。
 - 能指出会话、阶段、评估、报告、检索、Asset 与 Job 的真源。
-- 知道四个占位模块对应开放 Issue，Artifact 发布模型是无消费者的显式预留能力。
 - 至少运行一项与改动相关的门禁；完整命令与 CI 顺序见 [本地开发](setup.md#验证)。

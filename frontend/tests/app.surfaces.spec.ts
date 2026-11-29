@@ -810,6 +810,7 @@ const labPanelWindow = { width: 1280, height: 720 }
 for (const scheme of schemes) {
   test(`@visual keeps every component lab panel pixel-stable in ${scheme}`, async ({ page }) => {
     await gotoComponentLab(page, scheme)
+    await page.mouse.move(0, 0)
     const panels = page.locator('.workspace-page__content > section')
     const titles = await panels.evaluateAll((sections) =>
       sections.map((section) => section.querySelector('h2')?.textContent?.trim() ?? ''),

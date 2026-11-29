@@ -9,9 +9,9 @@
 - **Before:** <failing output, old behavior, or old screenshot>
   **After:** <passing output, new behavior, or new screenshot>
 
-## Merge Danger
+## Reversibility
 
-**Door:** <one-way | two-way>
+**Reversibility:** <reversible | irreversible>
 
 <!-- Explain the rollback boundary after merge. Call out destructive operations, data migrations, or shared contracts that cannot be rolled back automatically. -->
 

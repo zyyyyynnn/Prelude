@@ -6,7 +6,7 @@
 - Java 与 Maven，具体要求见 `backend/pom.xml`
 - Node.js 与 npm，具体要求见 `frontend/package.json`
 - Docker Desktop
-- 可选：Grype 0.122.1，用于本地复现 CI 的 SBOM 漏洞门禁；本机路径为 `C:\Users\ZYN\go\bin\grype.exe`
+- 可选：Grype 0.122.1，用于本地复现 CI 的 SBOM 漏洞门禁；使用 `Get-Command grype` 确认可执行文件路径
 
 ## 启动
 
@@ -80,9 +80,11 @@ npm --prefix frontend run visual:diff-report
 git diff --check
 ```
 
-`verify:cascade` 必须在 `build` 之后。`capture:surfaces` 在提交前更新证据，提交后执行 `verify:evidence` 验证干净工作树；前端输入有未提交改动时，该门禁按设计失败。SBOM 的 Grype 扫描命令见[依赖与证据门禁](#依赖与证据门禁)。各门禁断言范围见 [UI 质量体系](quality/ui-quality-system.md)。
+`verify:cascade` 必须在 `build` 之后。`capture:surfaces` 在提交前更新证据，提交后执行 `verify:evidence` 验证前端工作树干净；前端输入有未提交改动时，该门禁按设计失败。SBOM 的 Grype 扫描命令见[依赖与证据门禁](#依赖与证据门禁)。各门禁断言范围见 [UI 质量体系](quality/ui-quality-system.md)。
 
 ### CI 顺序
+
+`detect` 完成后，代码变更的 `runtime-images`、`backend-tests`、`frontend-checks` 与 `frontend-browser` 并行执行；`runtime-images` 成功后，`supply-chain` 与 `release-smoke` 并行执行。`backend` 与 `frontend` 始终执行并聚合结果。
 
 | Job                   | 依赖                                  | 执行顺序                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +96,7 @@ git diff --check
 | `frontend-checks`     | `detect` 为代码变更                  | Ubuntu checkout → Node 24 → `npm ci` → `check` → architecture/Oxc/governance/flaky/UI/tokens → unit → build → cascade → production bundle → evidence → demo copy |
 | `frontend-browser`    | `detect` 为代码变更                  | Windows 五并发分片：`smoke-1`/`smoke-2` 以确定性 shard 运行核心行为，`features` 运行 BYOK/dark/a11y，`identity` 运行账户隔离，`visual` 运行像素回归、surface 捕获与可复现性检查；Chromium 与 npm 使用 setup/cache 复用 |
 | `frontend`            | `detect`、`frontend-checks`、`frontend-browser`、`supply-chain`，始终执行 | 必需聚合检查：检测、静态检查、任一浏览器分片或供应链失败时失败；文档-only 变更在重任务跳过后成功 |
-| `release-smoke`       | `detect` 为代码变更且 `runtime-images` 成功 | Linux checkout → Node 24 → `npm ci` → 下载并加载镜像 → Compose 启动隔离 MySQL/Redis/RabbitMQ/VersityGW/LLM stub → Playwright 真实服务主链路 → 采集 JSON/JUnit/HTML/trace 与服务日志 → 清理卷与容器 → 上传证据 |
+| `release-smoke`       | `detect` 为代码变更且 `runtime-images` 成功 | Linux checkout → Node 24 → `npm ci` → 下载并加载镜像 → Compose 启动隔离 MySQL/Redis/RabbitMQ/VersityGW/LLM stub → Playwright 真实服务主链路 → 采集 JSON/JUnit/HTML、失败时保留的 trace 与服务日志 → 清理卷与容器 → 上传证据 |
 
 PR 连续推送时，旧运行由 `cancel-in-progress` 取消；`main` push 按提交 SHA 分组且不取消，确保每个提交完整执行。`backend` 与 `frontend` 始终报告状态，文档-only 变更不会因重任务跳过而阻塞合并。
 
@@ -102,22 +104,22 @@ PR 连续推送时，旧运行由 `cancel-in-progress` 取消；`main` push 按�
 
 后端 `quality` profile 使用 CycloneDX Maven Plugin 2.9.3 生成 `backend/target/bom.json`，前端使用 `@cyclonedx/cyclonedx-npm` 7.0.1 生成 `frontend/output/sbom.cdx.json`。CI 另用 Syft 1.57.2 从运行镜像生成 `backend/target/image-bom.json` 与 `frontend/output/image-sbom.cdx.json`。四份 SBOM 均为 CycloneDX 1.6；依赖 SBOM 来自 Maven/NPM resolved graph，image SBOM 另含 OS 包。
 
-CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 仅忽略 `CVE-2026-133325`：Prelude 的内嵌 Tomcat 未启用 clustering 或 TLS-PSK，受影响路径不可达；例外记录批准人与 PR/Issue 批准引用，于 2027-02-28 到期，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。Tomcat 11.0.30 发布到 Maven Central 后须重新评估并移除该例外。本机 Grype 安装在 `C:\Users\ZYN\go\bin\grype.exe`，确认版本后复现：
+CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 仅忽略 `CVE-2026-133325`：Prelude 的内嵌 Tomcat 未启用 clustering 或 TLS-PSK，受影响路径不可达；例外记录批准人与批准引用，于 2027-02-28 到期，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。Tomcat 11.0.30 发布到 Maven Central 后须重新评估并移除该例外。确认版本后复现：
 
 ```powershell
-$grype = "C:\Users\ZYN\go\bin\grype.exe"
+$grype = (Get-Command grype).Source
 & $grype version
 & $grype sbom:backend/target/bom.json --fail-on high --output json --file backend/target/vulnerabilities.json
 & $grype sbom:frontend/output/sbom.cdx.json --fail-on high --output json --file frontend/output/vulnerabilities.json
 ```
 
-版本必须为 0.122.1；若 `grype version` 显示 `[not provided]`，用 `go version -m $grype` 核对模块行。其他工作站可替换 `$grype` 路径。
+版本必须为 0.122.1；若 `grype version` 显示 `[not provided]`，用 `go version -m $grype` 核对模块行。
 
 `licenses:notices` 从 runtime 与 container 四份 SBOM 生成前后端 `NOTICE.txt` 与 `frontend/output/license-report.json`，组件身份使用 `packageurl-js` 按 PURL 规范归一化为生态、命名空间、名称与版本；Syft 丢失 Maven group 时，仅接受 `artifact/artifact`、`group.artifact` 或策略中精确审核的别名，且运行时 artifact/version 必须唯一。OS/Go 包的模糊扫描标签按精确组件策略映射为规范许可证，CI 以 `git diff --exit-code` 验证清单与依赖同步。`verify:licenses` 按 `frontend/scripts/license-policy.json` 检查明确允许和拒绝的许可证；CycloneDX `licenses` 数组的每个条目都必须是允许许可证或有效例外，只有 SPDX `expression` 内部使用 `OR` 语义。发布方提供多选许可时，`licenseSelections` 可按精确 PURL 版本选择一个已声明的允许许可证；版本变化会重新阻断审查。缺失或未知许可证阻断。例外必须指定精确组件 PURL、许可证、理由、批准人和到期日，通配符与永久例外无效。
 
 `npm audit --omit=dev` 仅可作为本地辅助命令，不是 CI 门禁；CI 统一使用上述 SBOM 与 Grype 的 HIGH/CRITICAL 漏洞门禁。
 
-`verify:evidence` 要求 `docs/screenshots/manifest.json` 存在、列出的 surface 文件存在且 SHA-256 与清单一致、`inputRevision` 等于当前前端输入的内容哈希，且工作树中的前端输入确实干净。输入哈希覆盖 `frontend/` 下已跟踪与未忽略文件，并经过 Git 过滤器规范化，不包含截图清单自身，避免提交 SHA 自指。CI 在 `capture:surfaces` 前验证已提交证据，捕获后执行 `git diff --exit-code -- docs/screenshots` 验证可复现性；visual evidence artifact 找不到文件即失败。
+`verify:evidence` 要求 `docs/screenshots/manifest.json` 存在、列出的 surface 文件存在且 SHA-256 与清单一致、`inputRevision` 等于当前前端输入的内容哈希，且工作树中的前端输入确实干净。输入哈希覆盖 `frontend/` 下已跟踪与未忽略文件，并经过 Git 过滤器规范化，不包含截图清单自身，避免清单哈希自指。CI 在 `capture:surfaces` 前验证已提交证据，捕获后执行 `git diff --exit-code -- docs/screenshots` 验证可复现性。visual evidence artifact 的 `if-no-files-found` 为 `warn`；视觉门禁由 Playwright、`verify:evidence` 与 `git diff` 结果阻断。
 
 集成验证由环境变量开关：
 
@@ -149,22 +151,16 @@ $grype = "C:\Users\ZYN\go\bin\grype.exe"
 npm --prefix frontend run snapshot:update
 ```
 
-有意改变视觉时用它更新 `*-win32.png` 基线。渲染器与 CI 一致（Windows）。基线重生成通道：
-
-1. 失败运行把 actual/diff 帧留在 `frontend/test-results/`（CI 以 artifact 上传）。
-2. `npm --prefix frontend run visual:diff-report` 把这些帧收拢到 `frontend/output/visual-diffs/`。
-3. 人工核对每一帧后，在 Windows 工作站执行 `snapshot:update`，只提交核对过的基线。
-
-CI 上传 Playwright 的 actual/diff PNG、差异报告与 `manifest.json` 作为 `visual-regression-evidence`；artifact 为空会阻断。
+有意改变视觉时用它更新 `*-win32.png` 基线。渲染器与 CI 一致（Windows）；基线组成、实际渲染断言与差异核对规则见 [UI 质量体系](quality/ui-quality-system.md#门禁)。
 
 ```powershell
 npm --prefix frontend run capture:surfaces
 ```
 
-生成界面参考图，写入 `docs/screenshots/<light|dark>/<interview|lab>/`（主题 × 板块），浏览器上下文固定为 `zh-CN` 与 `Asia/Shanghai`，避免本机时区改变日期文案。`manifest.json` 记录前端输入内容哈希、每个 surface 的 SHA-256 与路径约定；输入哈希、surface 集合或图像字节未变化时保留原 `capturedAt`。捕获会解码比较像素；仅最大通道差不超过 2 且差异像素占比不超过 0.1% 时保留原图，以消除 Chromium 抗锯齿噪声，manifest 的文件 SHA-256 仍严格校验。随后执行 `verify:evidence`；只有前端输入哈希匹配且工作树干净时通过。这是随代码提交的人工回归对照资产，CI 同时校验其哈希、输入一致性与捕获可复现性。
+生成界面参考图，写入 `docs/screenshots/<light|dark>/<interview|lab>/`（主题 × 板块），浏览器上下文固定为 `zh-CN` 与 `Asia/Shanghai`，避免本机时区改变日期文案。`manifest.json` 记录前端输入内容哈希与每个 surface 的路径和 SHA-256。随后执行 `verify:evidence`，验证前端输入哈希、surface 集合、文件字节与前端工作树。CI 同时执行 `git diff --exit-code -- docs/screenshots` 验证捕获可复现性；像素容差与 `capturedAt` 保留规则见 [Evidence 内容哈希](adr/evidence-content-hash.md)。
 
-语音实时链路五帧由 `tests/demo-harness.ts` 的 `installVoiceLane` 驱动：假掉 `/api/ws` 传输、`getUserMedia`、`MediaRecorder` 与音频播放端，跑真实 `useVoiceInterview` 状态机与真实 composer。`@demo` 链路测试的截图写入 `frontend/test-results/` 作为该次运行的诊断证据。
+语音实时链路由 `tests/demo-harness.ts` 的 `installVoiceLane` 驱动：假掉 `/api/ws` 传输、`getUserMedia`、`MediaRecorder` 与音频播放端，跑真实 `useVoiceInterview` 状态机与真实 composer。`@demo` 链路测试的截图写入 `frontend/test-results/` 作为该次运行的诊断证据。
 
-DDL 位于 `backend/src/main/resources/db/migration/`：`V20260830__establish_prelude_schema.sql` 建立 schema，其后 `V<日期>__<语义>.sql` 增量修改，`R__reference_data.sql` 幂等维护 reference data。版本文件的编辑约定见 `docs/backend/architecture.md` 的 Persistence。彻底重来时 `docker compose down -v` 空库重建。
+DDL 位于 `backend/src/main/resources/db/migration/`：`V20260830__establish_prelude_schema.sql` 建立 schema，其后 `V<日期>__<语义>.sql` 增量修改，`R__reference_data.sql` 幂等维护 reference data。版本文件的编辑约定见 `docs/backend/architecture.md` 的 Persistence。`docker compose down -v` 会删除全部 Compose 卷；随后重新启动基础设施可重建空库。
 
 OAuth（Google/GitHub）为可选能力：在 `.env` 配置 `OAUTH_GOOGLE_CLIENT_ID`/`OAUTH_GOOGLE_CLIENT_SECRET` 与 `OAUTH_GITHUB_CLIENT_ID`/`OAUTH_GITHUB_CLIENT_SECRET` 后启用；未配置时密码登录正常启动。

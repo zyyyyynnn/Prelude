@@ -33,6 +33,7 @@ export function AnswerComposerSurface({
   positionName,
   resumeName,
   sending,
+  voiceControlsDisabled,
   voice,
   onAnswerChange,
   onHoldEnd,
@@ -48,6 +49,7 @@ export function AnswerComposerSurface({
   positionName: string
   resumeName?: string
   sending: boolean
+  voiceControlsDisabled: boolean
   /** Present while the microphone lane is open. The text box stays live in both modes: a
    *  transcript lands there and is only sent once the candidate sends it. */
   voice?: { status: VoiceStatus; recording: boolean; media: MediaStream | null }
@@ -105,7 +107,7 @@ export function AnswerComposerSurface({
               variant="secondary"
               aria-label={voice ? '切换到文字输入' : '切换到语音输入'}
               onClick={onToggleVoice}
-              disabled={disabled}
+              disabled={disabled || voiceControlsDisabled || voice?.recording}
             >
               {voice ? (
                 <Icon as={RiKeyboardLine} aria-hidden="true" />
@@ -122,8 +124,14 @@ export function AnswerComposerSurface({
               shape="hold"
               pressed={voice.recording}
               loading={voice.status === 'processing'}
-              disabled={disabled || sending || voice.status === 'speaking'}
-              aria-label={voice.recording ? '松开发送' : '按住说话'}
+              disabled={
+                disabled ||
+                sending ||
+                voiceControlsDisabled ||
+                voice.status === 'processing' ||
+                voice.status === 'speaking'
+              }
+              aria-label={voice.recording ? '松开结束录音' : '按住说话'}
               onPointerDown={onHoldStart}
               onPointerUp={onHoldEnd}
               onPointerLeave={onHoldEnd}
@@ -147,7 +155,7 @@ export function AnswerComposerSurface({
               type="submit"
               size="icon"
               loading={sending}
-              disabled={disabled || !answer.trim()}
+              disabled={disabled || !answer.trim() || voice?.recording || voiceControlsDisabled}
               aria-label="发送"
             >
               <Icon as={RiArrowUpLine} aria-hidden="true" />

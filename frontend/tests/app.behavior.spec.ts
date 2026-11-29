@@ -26,7 +26,34 @@ async function installApi(page: Page, state: ApiState) {
 async function installVoiceHarness(page: Page, delayMedia = false) {
   await page.addInitScript(
     ({ delayed }) => {
-      const voiceState = { closed: 0, recorderStarts: 0, stoppedTracks: 0 }
+      const voiceState = {
+        closed: 0,
+        recorderStarts: 0,
+        stoppedTracks: 0,
+        pausedAudios: 0,
+        audioPlays: 0,
+        players: [] as Array<{ onended: (() => void) | null }>,
+        recorderStop: null as (() => void) | null,
+        rejectAudio: null as ((reason?: unknown) => void) | null,
+        sent: [] as string[],
+      }
+      class MockAudio {
+        onended: (() => void) | null = null
+        onerror: (() => void) | null = null
+        constructor(readonly src: string) {
+          voiceState.players.push(this)
+        }
+        play() {
+          voiceState.audioPlays += 1
+          return new Promise<void>((_, reject) => {
+            voiceState.rejectAudio = reject
+          })
+        }
+        pause() {
+          voiceState.pausedAudios += 1
+        }
+        removeAttribute() {}
+      }
       class MockWebSocket {
         static OPEN = 1
         readyState = MockWebSocket.OPEN
@@ -39,7 +66,9 @@ async function installVoiceHarness(page: Page, delayMedia = false) {
           ;(window as unknown as { voiceSocket: MockWebSocket }).voiceSocket = this
           setTimeout(() => this.onopen?.(new Event('open')), 0)
         }
-        send() {}
+        send(payload: string | ArrayBuffer) {
+          voiceState.sent.push(typeof payload === 'string' ? payload : 'binary')
+        }
         close() {
           voiceState.closed += 1
           this.readyState = 3
@@ -53,9 +82,11 @@ async function installVoiceHarness(page: Page, delayMedia = false) {
         start() {
           voiceState.recorderStarts += 1
           this.state = 'recording'
+          voiceState.recorderStop = () => this.stop()
         }
         stop() {
           this.state = 'inactive'
+          this.ondataavailable?.(new BlobEvent('dataavailable', { data: new Blob(['audio']) }))
           this.onstop?.()
         }
       }
@@ -64,6 +95,7 @@ async function installVoiceHarness(page: Page, delayMedia = false) {
       } as unknown as MediaStream
       let releaseMedia: (() => void) | undefined
       Object.defineProperty(window, 'WebSocket', { configurable: true, value: MockWebSocket })
+      Object.defineProperty(window, 'Audio', { configurable: true, value: MockAudio })
       Object.defineProperty(window, 'MediaRecorder', {
         configurable: true,
         value: MockMediaRecorder,
@@ -81,9 +113,59 @@ async function installVoiceHarness(page: Page, delayMedia = false) {
       })
       ;(window as unknown as { voiceState: typeof voiceState }).voiceState = voiceState
       ;(window as unknown as { releaseMedia: () => void }).releaseMedia = () => releaseMedia?.()
+      ;(window as unknown as { finishVoiceAudio: () => void }).finishVoiceAudio = () => {
+        voiceState.players.shift()?.onended?.()
+      }
+      ;(window as unknown as { stopVoiceRecording: () => void }).stopVoiceRecording = () =>
+        voiceState.recorderStop?.()
+      ;(window as unknown as { rejectVoiceAudio: () => void }).rejectVoiceAudio = () =>
+        voiceState.rejectAudio?.(new Error('late audio failure'))
     },
     { delayed: delayMedia },
   )
+}
+
+async function sentVoiceFrames(page: Page) {
+  return page.evaluate(
+    () => (window as unknown as { voiceState: { sent: string[] } }).voiceState.sent,
+  )
+}
+
+function countVoiceFrames(frames: string[], type: string) {
+  return frames.filter((frame) => (JSON.parse(frame) as { type?: string }).type === type).length
+}
+
+async function openVoiceSession(page: Page, delayMedia = false) {
+  const state: ApiState = {
+    requests: [],
+    session: {
+      sessionId: 11,
+      targetPosition: '平台工程师',
+      status: 'ongoing',
+      currentStage: 'technical',
+      summaryReport: null,
+      stages: [],
+      messages: [{ id: 1, role: 'assistant', content: '请回答问题。' }],
+      resumeId: 1,
+      positionId: 1,
+      attachments: [],
+    },
+  }
+  await installApi(page, state)
+  await installVoiceHarness(page, delayMedia)
+  await page.goto('/interview?session=11')
+  await page.getByRole('button', { name: '切换到语音输入' }).click()
+  await expect.poll(async () => countVoiceFrames(await sentVoiceFrames(page), 'start')).toBe(1)
+  return state
+}
+
+async function pushVoiceFrame(page: Page, payload: unknown) {
+  await page.evaluate((frame) => {
+    const socket = (
+      window as unknown as { voiceSocket: { onmessage: (event: MessageEvent) => void } }
+    ).voiceSocket
+    socket.onmessage(new MessageEvent('message', { data: JSON.stringify(frame) }))
+  }, payload)
 }
 
 async function respond(route: Route, state: ApiState) {
@@ -1118,43 +1200,16 @@ test('@smoke isolates account-scoped queries when a previous principal completes
 test('@smoke releases voice resources and returns to text mode after a terminal error', async ({
   page,
 }) => {
-  const state: ApiState = {
-    requests: [],
-    session: {
-      sessionId: 11,
-      targetPosition: '平台工程师',
-      status: 'ongoing',
-      currentStage: 'technical',
-      summaryReport: null,
-      stages: [],
-      messages: [{ id: 1, role: 'assistant', content: '请回答问题。' }],
-      resumeId: 1,
-      positionId: 1,
-      attachments: [],
-    },
-  }
-  await installApi(page, state)
-  await installVoiceHarness(page)
-
-  await page.goto('/interview?session=11')
-  await page.getByRole('button', { name: '切换到语音输入' }).click()
+  await openVoiceSession(page)
   const talk = page.locator('.ui-button--hold')
   await talk.dispatchEvent('pointerdown')
   /* Held: the meter replaces the words inside the same box, so the control keeps its
      name and its width and only the state moves. */
-  await expect(talk).toHaveAccessibleName('松开发送')
+  await expect(talk).toHaveAccessibleName('松开结束录音')
   await expect(talk.locator('.voice-meter')).toBeVisible()
   await expect(talk.locator('.ui-button__label')).toHaveCSS('opacity', '0')
-  await page.evaluate(() => {
-    const socket = (
-      window as unknown as { voiceSocket: { onmessage: (event: MessageEvent) => void } }
-    ).voiceSocket
-    socket.onmessage(
-      new MessageEvent('message', {
-        data: JSON.stringify({ type: 'error', message: '语音服务终止' }),
-      }),
-    )
-  })
+  await pushVoiceFrame(page, { type: 'audio', data: 'AAAAAAAA' })
+  await pushVoiceFrame(page, { type: 'error', message: '语音服务终止' })
 
   await expect(page.getByPlaceholder('输入回答…')).toBeVisible()
   await expect(page.getByText('语音服务终止')).toBeVisible()
@@ -1173,41 +1228,22 @@ test('@smoke releases voice resources and returns to text mode after a terminal 
       ),
     )
     .toBeGreaterThan(0)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { voiceState: { pausedAudios: number } }).voiceState.pausedAudios,
+      ),
+    )
+    .toBeGreaterThan(0)
 })
 
 test('@smoke keeps a voice transcript in the composer until the candidate sends it', async ({
   page,
 }) => {
-  const state: ApiState = {
-    requests: [],
-    session: {
-      sessionId: 11,
-      targetPosition: '平台工程师',
-      status: 'ongoing',
-      currentStage: 'technical',
-      summaryReport: null,
-      stages: [],
-      messages: [{ id: 1, role: 'assistant', content: '请回答问题。' }],
-      resumeId: 1,
-      positionId: 1,
-      attachments: [],
-    },
-  }
-  await installApi(page, state)
-  await installVoiceHarness(page)
-
-  await page.goto('/interview?session=11')
-  await page.getByRole('button', { name: '切换到语音输入' }).click()
-  await page.evaluate(() => {
-    const socket = (
-      window as unknown as { voiceSocket: { onmessage: (event: MessageEvent) => void } }
-    ).voiceSocket
-    socket.onmessage(
-      new MessageEvent('message', {
-        data: JSON.stringify({ type: 'user_text', text: '我会用支付单号作为幂等键。' }),
-      }),
-    )
-  })
+  const state = await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
+  await pushVoiceFrame(page, { type: 'user_text', text: '我会用支付单号作为幂等键。' })
 
   /* What the microphone heard is a draft: it lands in the text box and stays there, so a
      mis-transcription can be fixed before it becomes an interview answer. */
@@ -1216,45 +1252,265 @@ test('@smoke keeps a voice transcript in the composer until the candidate sends 
     page.locator('.message-bubble-body', { hasText: '我会用支付单号作为幂等键。' }),
   ).toHaveCount(0)
 
+  const answer = '我会用支付单号作为幂等键，并记录失败重试。'
+  await page.getByLabel('面试回答').fill(`  ${answer}  `)
   await page.getByRole('button', { name: '发送' }).click()
+  await expect
+    .poll(() => sentVoiceFrames(page))
+    .toContain(JSON.stringify({ type: 'submit', text: answer }))
+  expect(state.requests.some((request) => request.path.includes('/chat'))).toBe(false)
+  await expect(page.getByLabel('面试回答')).toHaveValue(`  ${answer}  `)
+  await expect(page.getByLabel('面试回答')).toBeEnabled()
+  await expect(page.getByRole('button', { name: '发送' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeDisabled()
+
+  await pushVoiceFrame(page, { type: 'user_accepted', id: 2, text: answer })
+  await expect(page.locator('.message-bubble-body', { hasText: answer })).toBeVisible()
+  await expect(page.getByLabel('面试回答')).toHaveValue('')
+})
+
+test('@smoke preserves edits made while transcription is pending', async ({ page }) => {
+  await openVoiceSession(page)
+  await page.getByLabel('面试回答').fill('用户补充')
+  await pushVoiceFrame(page, { type: 'user_text', text: '识别草稿' })
+
+  await expect(page.getByLabel('面试回答')).toHaveValue('用户补充\n识别草稿')
+})
+
+test('@smoke keeps voice alive after a recoverable speech synthesis failure', async ({ page }) => {
+  await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'status', status: 'tts_processing' })
+  await pushVoiceFrame(page, {
+    type: 'error',
+    message: '语音合成失败，继续显示文字回答',
+    terminal: false,
+  })
+
+  await expect(page.getByText('语音合成失败，继续显示文字回答')).toBeVisible()
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { voiceState: { closed: number } }).voiceState.closed,
+    ),
+  ).toBe(0)
+
+  await pushVoiceFrame(page, { type: 'text', chunk: '这是文字降级回答。' })
+  await pushVoiceFrame(page, { type: 'status', status: 'speech_end' })
   await expect(
-    page.locator('.message-bubble-body', { hasText: '我会用支付单号作为幂等键。' }),
+    page.locator('.message-bubble-body', { hasText: '这是文字降级回答。' }),
+  ).toBeVisible()
+  await expect(page.locator('.ui-button--hold')).toBeEnabled()
+})
+
+test('@smoke prevents concurrent microphone starts while permission is pending', async ({
+  page,
+}) => {
+  await openVoiceSession(page, true)
+  const talk = page.locator('.ui-button--hold')
+  await talk.dispatchEvent('pointerdown')
+  await talk.dispatchEvent('pointerdown')
+  await page.evaluate(() => (window as unknown as { releaseMedia: () => void }).releaseMedia())
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { voiceState: { recorderStarts: number } }).voiceState
+            .recorderStarts,
+      ),
+    )
+    .toBe(1)
+})
+
+test('@smoke blocks submit while microphone startup is pending', async ({ page }) => {
+  await openVoiceSession(page, true)
+  await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
+  await pushVoiceFrame(page, { type: 'user_text', text: '待确认草稿' })
+  await expect(page.getByLabel('面试回答')).toHaveValue('待确认草稿')
+
+  await page.locator('.ui-button--hold').dispatchEvent('pointerdown')
+
+  await expect(page.getByLabel('面试回答')).toBeEnabled()
+  await expect(page.getByRole('button', { name: '发送' })).toBeDisabled()
+  await page.getByLabel('面试回答').press('Control+Enter')
+  expect(await sentVoiceFrames(page)).not.toContain(
+    JSON.stringify({ type: 'submit', text: '待确认草稿' }),
+  )
+  await expect(page.getByLabel('面试回答')).toHaveValue('待确认草稿')
+  await page.locator('.ui-button--hold').dispatchEvent('pointerup')
+})
+
+test('@smoke cancels a pending microphone start when the hold is released', async ({ page }) => {
+  await openVoiceSession(page, true)
+  const talk = page.locator('.ui-button--hold')
+  await talk.dispatchEvent('pointerdown')
+  await talk.dispatchEvent('pointerup')
+  await page.evaluate(() => (window as unknown as { releaseMedia: () => void }).releaseMedia())
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { voiceState: { recorderStarts: number } }).voiceState
+            .recorderStarts,
+      ),
+    )
+    .toBe(0)
+  await expect(talk).toHaveAccessibleName('按住说话')
+})
+
+test('@smoke plays synthesized audio frames in order', async ({ page }) => {
+  await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'audio', data: 'first' })
+  await pushVoiceFrame(page, { type: 'audio', data: 'second' })
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { voiceState: { audioPlays: number } }).voiceState.audioPlays,
+      ),
+    )
+    .toBe(1)
+  await page.evaluate(() =>
+    (window as unknown as { finishVoiceAudio: () => void }).finishVoiceAudio(),
+  )
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { voiceState: { audioPlays: number } }).voiceState.audioPlays,
+      ),
+    )
+    .toBe(2)
+})
+
+test('@smoke keeps recording disabled until queued speech finishes', async ({ page }) => {
+  await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'audio', data: 'speech' })
+  await pushVoiceFrame(page, { type: 'status', status: 'speech_end' })
+
+  await expect(page.locator('.ui-button--hold')).toBeDisabled()
+  await page.evaluate(() =>
+    (window as unknown as { finishVoiceAudio: () => void }).finishVoiceAudio(),
+  )
+  await expect(page.locator('.ui-button--hold')).toBeEnabled()
+})
+
+test('@smoke sends the final audio frame before stopping transcription', async ({ page }) => {
+  await openVoiceSession(page)
+  const talk = page.locator('.ui-button--hold')
+  await talk.dispatchEvent('pointerdown')
+  await expect(talk).toHaveAccessibleName('松开结束录音')
+  await talk.dispatchEvent('pointerup')
+
+  await expect
+    .poll(async () => (await sentVoiceFrames(page)).slice(1))
+    .toEqual(['binary', JSON.stringify({ type: 'stop' })])
+})
+
+test('@smoke converges to transcription when the recorder stops unexpectedly', async ({ page }) => {
+  await openVoiceSession(page)
+  const talk = page.locator('.ui-button--hold')
+  await talk.dispatchEvent('pointerdown')
+  await expect(talk).toHaveAccessibleName('松开结束录音')
+
+  await page.evaluate(() =>
+    (window as unknown as { stopVoiceRecording: () => void }).stopVoiceRecording(),
+  )
+
+  await expect.poll(() => sentVoiceFrames(page)).toContain(JSON.stringify({ type: 'stop' }))
+  await expect(talk).toHaveAccessibleName('按住说话')
+  await talk.dispatchEvent('pointerup')
+})
+
+test('@smoke restarts recording when a previous transcript is still unsubmitted', async ({
+  page,
+}) => {
+  await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
+  await pushVoiceFrame(page, { type: 'user_text', text: '上一段草稿' })
+  await expect(page.getByLabel('面试回答')).toHaveValue('上一段草稿')
+
+  await page.locator('.ui-button--hold').dispatchEvent('pointerdown')
+
+  await expect.poll(async () => countVoiceFrames(await sentVoiceFrames(page), 'start')).toBe(2)
+
+  await page.locator('.ui-button--hold').dispatchEvent('pointerup')
+  await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
+  await pushVoiceFrame(page, { type: 'user_text', text: '重新录制的草稿' })
+  await expect(page.getByLabel('面试回答')).toHaveValue('重新录制的草稿')
+})
+
+test('@smoke ignores callbacks from a replaced voice connection', async ({ page }) => {
+  await openVoiceSession(page)
+  await page.evaluate(() => {
+    const target = window as unknown as {
+      firstVoiceSocket: unknown
+      voiceSocket: unknown
+    }
+    target.firstVoiceSocket = target.voiceSocket
+  })
+  await page.getByRole('button', { name: '切换到文字输入' }).click()
+  await page.getByRole('button', { name: '切换到语音输入' }).click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const target = window as unknown as { firstVoiceSocket: unknown; voiceSocket: unknown }
+        return target.firstVoiceSocket !== target.voiceSocket
+      }),
+    )
+    .toBe(true)
+
+  await page.evaluate(() => {
+    const target = window as unknown as {
+      firstVoiceSocket: {
+        onmessage: (event: MessageEvent) => void
+        onclose: () => void
+      }
+    }
+    target.firstVoiceSocket.onmessage(
+      new MessageEvent('message', {
+        data: JSON.stringify({ type: 'user_text', text: '旧连接草稿' }),
+      }),
+    )
+    target.firstVoiceSocket.onclose()
+  })
+
+  await expect(page.getByLabel('面试回答')).toHaveValue('')
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeVisible()
+})
+
+test('@smoke ignores late audio failures after voice mode closes', async ({ page }) => {
+  await openVoiceSession(page)
+  await pushVoiceFrame(page, { type: 'audio', data: 'speech' })
+  await pushVoiceFrame(page, { type: 'error', message: '语音服务终止' })
+  await page.evaluate(() =>
+    (window as unknown as { rejectVoiceAudio: () => void }).rejectVoiceAudio(),
+  )
+  await page.getByRole('button', { name: '切换到语音输入' }).click()
+
+  await expect(page.locator('.ui-button--hold')).toBeEnabled()
+})
+
+test('@smoke sends typed answers through the text stream while voice mode is open', async ({
+  page,
+}) => {
+  const state = await openVoiceSession(page)
+  await page.getByLabel('面试回答').fill('这是文字输入的回答。')
+  await page.getByRole('button', { name: '发送' }).click()
+
+  await expect
+    .poll(() => state.requests.some((request) => request.path.endsWith('/chat')))
+    .toBe(true)
+  await expect(
+    page.locator('.message-bubble-body', { hasText: '这是文字输入的回答。' }),
   ).toBeVisible()
 })
 
 test('@smoke releases media that arrives after voice mode closes', async ({ page }) => {
-  const state: ApiState = {
-    requests: [],
-    session: {
-      sessionId: 11,
-      targetPosition: '平台工程师',
-      status: 'ongoing',
-      currentStage: 'technical',
-      summaryReport: null,
-      stages: [],
-      messages: [{ id: 1, role: 'assistant', content: '请回答问题。' }],
-      resumeId: 1,
-      positionId: 1,
-      attachments: [],
-    },
-  }
-  await installApi(page, state)
-  await installVoiceHarness(page, true)
-
-  await page.goto('/interview?session=11')
-  await page.getByRole('button', { name: '切换到语音输入' }).click()
+  await openVoiceSession(page, true)
   const talk = page.locator('.ui-button--hold')
   await talk.dispatchEvent('pointerdown')
-  await page.evaluate(() => {
-    const socket = (
-      window as unknown as { voiceSocket: { onmessage: (event: MessageEvent) => void } }
-    ).voiceSocket
-    socket.onmessage(
-      new MessageEvent('message', {
-        data: JSON.stringify({ type: 'error', message: '语音服务终止' }),
-      }),
-    )
-  })
+  await pushVoiceFrame(page, { type: 'error', message: '语音服务终止' })
   await expect(page.getByPlaceholder('输入回答…')).toBeVisible()
   await page.evaluate(() => (window as unknown as { releaseMedia: () => void }).releaseMedia())
 

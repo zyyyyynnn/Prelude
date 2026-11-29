@@ -245,13 +245,21 @@ async function interviewWorkspaceFlow(page: Page, theme: Theme) {
   await capture(page, theme, 'interview', 'voice-listening', { pointerIsState: true })
   await page.mouse.up()
 
+  await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
   await pushVoiceFrame(page, { type: 'user_text', text: '示例转录文本，等待确认后发送。' })
   await expect
     .poll(() => page.getByLabel('面试回答').inputValue())
     .toContain('示例转录文本，等待确认后发送。')
   await capture(page, theme, 'interview', 'voice-transcript')
 
-  await pushVoiceFrame(page, { type: 'status', status: 'processing' })
+  await page.getByRole('button', { name: '发送' }).click()
+  await pushVoiceFrame(page, {
+    type: 'user_accepted',
+    id: 901,
+    text: '先用本地消息表把出站消息和订单状态写进同一个事务。\n示例转录文本，等待确认后发送。',
+  })
+  await expect(page.getByLabel('面试回答')).toHaveValue('')
+  await pushVoiceFrame(page, { type: 'status', status: 'tts_processing' })
   await expect(holdToTalk).toBeDisabled()
   await capture(page, theme, 'interview', 'voice-processing')
 
@@ -259,12 +267,20 @@ async function interviewWorkspaceFlow(page: Page, theme: Theme) {
   await expect(holdToTalk).toBeDisabled()
   await releaseVoiceAudio(page)
 
-  await pushVoiceFrame(page, { type: 'error', message: '语音服务异常' })
-  await expect(page.getByRole('button', { name: '切换到语音输入' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '切换到语音输入' })).toBeEnabled()
-  await expect(page.getByRole('button', { name: '发送' })).toBeEnabled()
-  await expect(holdToTalk).toBeHidden()
+  await pushVoiceFrame(page, {
+    type: 'error',
+    message: '语音合成失败，继续显示文字回答',
+    terminal: false,
+  })
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '发送' })).toBeDisabled()
+  await expect(holdToTalk).toBeVisible()
   await capture(page, theme, 'interview', 'voice-fallback')
+
+  await pushVoiceFrame(page, { type: 'status', status: 'speech_end' })
+  await expect(holdToTalk).toBeEnabled()
+  await expect(page.getByRole('button', { name: '切换到文字输入' })).toBeEnabled()
 }
 
 async function interviewProductFlow(page: Page, theme: Theme) {

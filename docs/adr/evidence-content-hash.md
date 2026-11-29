@@ -8,7 +8,7 @@
 
 - `inputRevision` 对 `frontend/` 下已跟踪与未忽略文件排序后，用 Git filter 规范化计算单文件 hash，再组合路径、hash 与分隔符计算 SHA-256。
 - 每个 surface 直接对 PNG 文件字节计算 SHA-256，写入 `surfaceHashes`。
-- 清单不参与自身输入哈希；surface 路径必须是 `frontend` 证据根内的合法相对 `.png` 路径，且不得重复。
+- 清单不参与自身输入哈希，避免清单哈希自指；surface 路径必须是 `docs/screenshots` 证据根内的合法相对 `.png` 路径，且不得重复。
 - `verify:evidence` 同时校验输入哈希、前端工作树干净、surface 集合与每个文件哈希。
 - CI 先验证已提交证据，再捕获并执行 `git diff --exit-code -- docs/screenshots`；捕获上下文固定 `zh-CN` 与 `Asia/Shanghai`。
 - 仅最大通道差不超过 2 且差异像素占比不超过 0.1% 时保留原图；manifest 的字节哈希仍严格校验。
