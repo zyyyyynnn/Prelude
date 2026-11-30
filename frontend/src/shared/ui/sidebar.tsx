@@ -7,10 +7,6 @@ import type { ReactNode } from 'react'
 import { RiSidebarFoldLine, RiSidebarUnfoldLine } from '@remixicon/react'
 import { Icon } from './Icon'
 
-/**
- * The rail's top row: the brand mark and the wordmark. The mark takes the same
- * box as every other row, so the rail stays on one grid however it is collapsed.
- */
 export function SidebarBrand() {
   return (
     <>
@@ -70,8 +66,6 @@ export function SidebarAction({
   return collapsed ? <IconTooltip label={label}>{body}</IconTooltip> : body
 }
 
-/** The collapse control: fold and unfold glyphs cross-fade between each other,
- *  so the icon never changes size while the rail animates. */
 export function SidebarToggle({
   collapsed,
   onToggle,
@@ -128,9 +122,6 @@ export function SidebarFrame({
         </div>
         <SidebarToggle collapsed={collapsed} onToggle={onToggle} />
       </header>
-      {/* The frame owns the rail's vertical rhythm: the divider under the primary
-          action takes its upper gap from that block's own padding and its lower gap
-          from this container's gap, so no call site can glue content onto the line. */}
       <div className="flex min-h-0 flex-1 flex-col gap-md overflow-hidden p-sm">
         <div className="border-b border-border pb-md">{primary}</div>
         {children}
@@ -156,7 +147,6 @@ export function SidebarPane({
     <ScrollRegion
       className={cn('sidebar-pane', visible && 'is-visible')}
       data-kind={kind}
-      /* A pane hidden from assistive tech must not be a tab stop either. */
       focusable={kind === 'sessions' && visible}
       aria-hidden={!visible}
     >

@@ -51,8 +51,8 @@ public class MybatisInterviewMessageRepository implements InterviewMessageReposi
     }
 
     @Override
-    public InterviewMessage findLatestForAppend(Long sessionId) {
-        InterviewMessageEntity entity = messageMapper.findLatestForAppend(sessionId);
+    public InterviewMessage findLatestForUpdate(Long sessionId) {
+        InterviewMessageEntity entity = messageMapper.findLatestForUpdate(sessionId);
         return entity == null ? null : entity.toDomain();
     }
 

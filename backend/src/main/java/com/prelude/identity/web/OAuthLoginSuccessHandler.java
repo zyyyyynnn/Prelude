@@ -46,7 +46,6 @@ public class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
         String subject;
         String verifiedEmail = null;
         if (authentication.getPrincipal() instanceof OidcUser oidcUser) {
-            // Google (OIDC): the verified claim comes from the validated ID token.
             subject = oidcUser.getSubject();
             Map<String, Object> claims = oidcUser.getClaims();
             if (Boolean.TRUE.equals(claims.get("email_verified"))
@@ -55,8 +54,6 @@ public class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
                 verifiedEmail = email;
             }
         } else if (authentication.getPrincipal() instanceof ProviderIdentityUser providerIdentity) {
-            // GitHub (OAuth2): the verified/primary email comes from the provider's
-            // emails endpoint, called with the exchange's access token.
             subject = oauthToken.getName();
             verifiedEmail = oauthVerifiedEmailResolver.resolveVerifiedEmail(
                 providerIdentity, providerIdentity.accessToken());

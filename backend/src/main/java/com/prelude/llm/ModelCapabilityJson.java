@@ -8,7 +8,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
-/** JSON representation for model capability truth stored in profiles and snapshots. */
 @Component
 @RequiredArgsConstructor
 class ModelCapabilityJson {

@@ -20,11 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Two writers claiming the one authoritative profile row for an account, against real MySQL.
- *
- * <p>The unique index is only half of the contract: the service has to translate losing that race
- * into the conflict the client is told to refresh against, rather than a raw persistence error. An
- * earlier revision of this test inserted the rows itself and caught {@code DuplicateKeyException}
- * itself, so it proved the index existed and never ran the branch that owns the behaviour.
+ * The service must translate the unique-index race into the client-visible revision conflict.
  */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
@@ -59,7 +55,6 @@ class ModelProfileConcurrencyTest {
         assertThat(outcomes).extracting(SaveOutcome::code).containsExactlyInAnyOrder(
             "saved", "revision_conflict");
 
-        // The loser's write must not have landed either, and the row that exists is the winner's.
         assertThat(jdbcTemplate.queryForObject(
             "SELECT count(*) FROM model_profile WHERE account_id = ?", Integer.class, accountId))
             .isEqualTo(1);

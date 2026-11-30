@@ -1,7 +1,6 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/** The card's internal stack. `sm` is a label over a value; `lg` separates a panel's sections. */
 const CARD_STACK = {
   sm: 'gap-sm',
   lg: 'gap-lg',

@@ -2,11 +2,6 @@ package com.prelude;
 
 import lombok.Getter;
 
-/**
- * Application-level failure with a stable API code. The status is a plain HTTP code so
- * use cases never import the servlet stack; {@code GlobalExceptionHandler} is the only
- * place that turns it into {@code HttpStatus}.
- */
 @Getter
 public class BusinessException extends RuntimeException {
 

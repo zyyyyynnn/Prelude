@@ -12,13 +12,6 @@ import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.json.JsonMapper;
 import com.prelude.jobs.integration.JobTypes;
 
-/**
- * RabbitMQ topology for background job dispatch. The routing target matches
- * the @Externalized annotation on BackgroundJobRequested; Spring Modulith
- * externalizes the publication after the business transaction commits. The
- * DLQ receives poison/unprocessable broker messages only — ordinary business
- * failures stay in background_job.
- */
 @Configuration
 public class RabbitMqConfig {
 

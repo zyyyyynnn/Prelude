@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-/** Runtime-only orchestration for durable job and publication recovery. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

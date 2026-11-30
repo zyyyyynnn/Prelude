@@ -9,6 +9,7 @@ import com.prelude.artifact.infrastructure.persistence.ArtifactMapper;
 import com.prelude.artifact.infrastructure.persistence.ArtifactVersionEntity;
 import com.prelude.artifact.infrastructure.persistence.ArtifactVersionMapper;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -20,12 +21,12 @@ public class MybatisArtifactRepository implements ArtifactRepository {
     private final ArtifactVersionMapper artifactVersionMapper;
 
     @Override
-    public Artifact find(Long accountId, String kind) {
+    public Optional<Artifact> find(Long accountId, String kind) {
         ArtifactEntity entity = artifactMapper.selectOne(new LambdaQueryWrapper<ArtifactEntity>()
             .eq(ArtifactEntity::getAccountId, accountId)
             .eq(ArtifactEntity::getKind, kind)
             .last("LIMIT 1"));
-        return entity == null ? null : entity.toDomain();
+        return Optional.ofNullable(entity).map(ArtifactEntity::toDomain);
     }
 
     @Override
@@ -42,10 +43,10 @@ public class MybatisArtifactRepository implements ArtifactRepository {
     }
 
     @Override
-    public void addVersion(ArtifactVersion version) {
+    public ArtifactVersion addVersion(ArtifactVersion version) {
         ArtifactVersionEntity entity = ArtifactVersionEntity.of(version);
         artifactVersionMapper.insert(entity);
-        version.setId(entity.getId());
+        return entity.toDomain();
     }
 
     @Override

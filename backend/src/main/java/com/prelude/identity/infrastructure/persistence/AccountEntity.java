@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.prelude.identity.domain.Account;
 import lombok.Data;
 
-/** Row shape of {@code user_account}; keeps the table mapping out of the domain model. */
 @Data
 @TableName("user_account")
 public class AccountEntity {

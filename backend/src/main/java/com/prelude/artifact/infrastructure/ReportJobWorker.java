@@ -10,11 +10,6 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
-/**
- * Thin Rabbit consumer for report jobs. The broker message carries only the
- * jobId; the authoritative job (subject, account) is re-read through the
- * jobs integration boundary, and execution goes through the same boundary.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor

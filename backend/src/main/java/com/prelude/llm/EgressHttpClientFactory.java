@@ -4,11 +4,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-/**
- * Builds OkHttp clients that enforce custom-endpoint egress rules.
- * Spring AI's client accepts interceptors, so guarded DNS and the no-redirect
- * policy are applied here — the only custom-endpoint HTTP customization needed.
- */
 @Component
 public class EgressHttpClientFactory {
 
@@ -26,10 +21,6 @@ public class EgressHttpClientFactory {
             .build();
     }
 
-    /**
-     * OkHttp client for direct custom-endpoint calls (model discovery) with
-     * the same egress constraints.
-     */
     public okhttp3.OkHttpClient discoveryClient() {
         return configuredBuilder()
             .readTimeout(Duration.ofSeconds(15))

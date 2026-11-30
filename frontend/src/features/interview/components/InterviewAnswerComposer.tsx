@@ -46,8 +46,6 @@ export function InterviewAnswerComposer({
     enabled: voiceOpen,
     sessionId,
     onMessage,
-    // What the microphone heard lands in the draft, never in the thread: the candidate
-    // reads it back and sends it themselves.
     onTranscript: (text) => {
       const current = answerRef.current
       if (!current.trim()) {

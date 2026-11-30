@@ -20,10 +20,6 @@ import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Redis fan-out hub: local sinks receive their own instance's publish, a remote
- * instance's payload is delivered once, and the originating instance's echo is ignored.
- */
 class RedisRealtimeHubTest {
 
     private static final Long SESSION_ID = 9L;

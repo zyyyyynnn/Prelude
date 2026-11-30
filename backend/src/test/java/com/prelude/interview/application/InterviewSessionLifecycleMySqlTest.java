@@ -26,11 +26,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-/**
- * Proves the session lifecycle guarantees that only a real database can: the
- * cascading removal of every dependent row, and that pinned ordering is decided
- * by the query rather than by the caller.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 class InterviewSessionLifecycleMySqlTest {

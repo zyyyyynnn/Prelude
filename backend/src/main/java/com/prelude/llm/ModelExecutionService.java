@@ -38,12 +38,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Sole transport-retry owner for model execution. Provider SDK retries are
- * disabled by SpringAiModelFactory. Fallback stays within the immutable
- * provider/credential/endpoint snapshot, and streaming is never replayed
- * after the first user-visible delta.
- */
 @Slf4j
 @Service
 public class ModelExecutionService {
@@ -179,8 +173,6 @@ public class ModelExecutionService {
             try {
                 response = callModel(chatModel, prompt, snapshot);
             } catch (RuntimeException failure) {
-                // A tool side effect has already committed. Never restart this logical
-                // turn on a fallback model; only this continuation transport was retried.
                 throw mapFailure(failure);
             }
             usage.add(response);

@@ -2,10 +2,6 @@ package com.prelude.identity.domain;
 
 import lombok.Data;
 
-/**
- * Authenticated account. Identity owns account, security and profile data
- * only; model execution configuration belongs to the llm module.
- */
 @Data
 public class Account {
 

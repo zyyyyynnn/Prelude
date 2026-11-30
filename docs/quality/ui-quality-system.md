@@ -45,6 +45,14 @@
 
 新增或修改判据先红测：种入要防的缺陷、看到 FAIL、恢复后看到 PASS。探针前后用仓库外文件副本保存与恢复目标文件。
 
+## 动效与品牌静止态
+
+| 场景 | 当前约束 |
+| ---- | -------- |
+| 主题切换 | 添加过渡类并切换主题，强制 reflow 后用双 `requestAnimationFrame` 移除过渡类；过渡期间动效 token 临时归零，避免多属性过渡 |
+| RoseThree reduced motion | 静止帧将同一组粒子均匀分布到完整 rose 轨迹并等权呈现，避免只显示彗星片段 |
+| Prompt Bar fact | 不额外降低 text opacity；对比度必须满足当前 WCAG AA 门禁，不固定记录无法复现的测量值 |
+
 ## shadcn/lint
 
 经 Oxlint 插件 `@shadcn/lint`（`vite.config.ts` → `lint.rules`）接入 `npm run check`。组件识别前缀为 `@/shared/ui`；错误提示指向 `DESIGN.md` 与 `frontend/src/shared/styles/index.css`。

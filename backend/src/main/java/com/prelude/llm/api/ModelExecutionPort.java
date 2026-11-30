@@ -60,8 +60,8 @@ public interface ModelExecutionPort {
     }
 
     /**
-     * Multimodal attachment for genuine image consumers. Content stays inside
-     * the llm module boundary; callers only reference it.
+     * Caller-supplied image bytes for multimodal model requests. The caller owns reading and
+     * validating the bytes before constructing the attachment.
      */
     record Attachment(String fileName, String mediaType, byte[] content) {
     }

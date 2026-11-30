@@ -83,7 +83,6 @@ import {
 } from '@/shared/ui'
 import type { VoiceStatus } from '@/shared/ui'
 
-/** Role labels for a list the gallery does not own the words of. */
 const ordinals = ['一', '二', '三', '四', '五', '六'] as const
 
 function DemoGroup({ label, children }: { label: string; children: ReactNode }) {
@@ -95,9 +94,6 @@ function DemoGroup({ label, children }: { label: string; children: ReactNode }) 
   )
 }
 
-/** The rail as the shell composes it, held at its content height so both states are
- *  readable in one glance. The cross-fade between the two rail panes is shell mechanics
- *  and is covered by the real workspace screenshots, not by a frozen gallery row. */
 function LabRail({ collapsed = false }: { collapsed?: boolean }) {
   const noop = () => undefined
   return (
@@ -201,11 +197,6 @@ function LabRail({ collapsed = false }: { collapsed?: boolean }) {
   )
 }
 
-/** One answer composer, holding its own draft and mode so the toggle and the send button
- *  work exactly the way they do in a session. `voice` freezes the lane in a state a live
- *  session only reaches while it is connected, and `draft` seeds the text a transcript
- *  would have left behind; the meter reads no microphone here, so it holds the floor
- *  height the browser shows before any audio arrives. */
 function LabAnswerRow({
   voice,
   draft = '',
@@ -850,9 +841,6 @@ export function ComponentLab() {
           </DemoGroup>
         </Panel>
 
-        {/* The report is a page surface, so it is shown at the width the product
-            gives it rather than inside a card: a `card` Panel is already capped at
-            that width, and the skin's own padding would steal the last column. */}
         <section
           className="grid max-w-(--layout-workspace-content-max-inline-size) gap-lg"
           data-slot="lab-report"

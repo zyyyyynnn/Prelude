@@ -14,10 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Session validity contract against real Spring Session Redis: the originating
- * session must exist and carry the same account principal.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_IDENTITY_SMOKE", matches = "true")
 @SpringBootTest
 class SpringSessionValidityTest {

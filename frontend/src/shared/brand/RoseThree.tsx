@@ -135,9 +135,6 @@ function buildPath(detailScale: number, steps = 240) {
 
 function getParticle(index: number, progress: number, detailScale: number, resting: boolean) {
   const tailOffset = index / (config.particleCount - 1)
-  /* Under reduced motion the mark cannot sweep, and a frozen instant of the comet is a fragment
-     of a rose. Spread the same particles over the full loop at even strength and the static
-     frame is the complete figure instead. */
   const span = resting ? 1 : config.trailSpan
   const current = point(normalizeProgress(progress - tailOffset * span), detailScale)
   const fade = resting ? 1 : Math.pow(1 - tailOffset, 0.56)

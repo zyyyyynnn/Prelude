@@ -199,7 +199,7 @@ public class InterviewStageManager {
     }
 
     private int latestMessageSeq(Long sessionId) {
-        InterviewMessage latest = interviewMessageRepository.findLatestForAppend(sessionId);
+        InterviewMessage latest = interviewMessageRepository.findLatestForUpdate(sessionId);
         return latest == null || latest.getSeqNum() == null ? -1 : latest.getSeqNum();
     }
 

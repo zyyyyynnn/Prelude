@@ -716,8 +716,10 @@ test('@smoke pins and deletes sessions through the session API', async ({ page }
   }
   await installApi(page, state)
   await page.goto('/interview')
-  await page.getByRole('button', { name: '置顶会话' }).first().click()
-  await expect(page.getByRole('button', { name: '取消置顶' }).first()).toBeVisible()
+  const firstRow = page.locator('.session-row-host').first()
+  await firstRow.hover()
+  await firstRow.getByRole('button', { name: '置顶会话' }).click()
+  await expect(firstRow.getByRole('button', { name: '取消置顶' })).toBeVisible()
   expect(
     state.requests.some(
       ({ method, path: requestPath }) =>
@@ -725,7 +727,8 @@ test('@smoke pins and deletes sessions through the session API', async ({ page }
     ),
   ).toBe(true)
 
-  await page.getByRole('button', { name: '删除会话' }).first().click()
+  await firstRow.hover()
+  await firstRow.getByRole('button', { name: '删除会话' }).click()
   await page.getByRole('button', { name: '删除', exact: true }).click()
   await expect(page.getByText('平台工程师')).toHaveCount(0)
   expect(
@@ -733,6 +736,31 @@ test('@smoke pins and deletes sessions through the session API', async ({ page }
       ({ method, path: requestPath }) => method === 'DELETE' && requestPath === '/api/interview/11',
     ),
   ).toBe(true)
+})
+
+test('@a11y session row actions are not idle tab stops', async ({ page }) => {
+  const state: ApiState = {
+    requests: [],
+    sessions: [
+      {
+        sessionId: 11,
+        targetPosition: '平台工程师',
+        status: 'ongoing',
+        currentStage: 'technical',
+        createdAt: '2026-08-28T08:00:00Z',
+      },
+    ],
+  }
+  await installApi(page, state)
+  await page.goto('/interview')
+
+  const row = page.locator('.session-row-host').first()
+  const pin = row.getByRole('button', { name: '置顶会话' })
+  await expect(pin).toBeHidden()
+  await row.getByRole('button', { name: '打开会话 平台工程师' }).focus()
+  await expect(pin).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(pin).toBeFocused()
 })
 
 test('@smoke animates the RoseThree loading card and follows reduced-motion changes', async ({

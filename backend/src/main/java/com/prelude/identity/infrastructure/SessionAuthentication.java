@@ -17,10 +17,6 @@ public final class SessionAuthentication {
     private SessionAuthentication() {
     }
 
-    /**
-     * Establishes the authenticated session: rotates the session id against fixation,
-     * then persists the security context through the configured repository.
-     */
     public static void establish(
         AccountPrincipal principal,
         SecurityContextRepository securityContextRepository,

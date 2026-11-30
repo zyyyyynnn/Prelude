@@ -7,7 +7,6 @@ import com.prelude.llm.infrastructure.persistence.ModelExecutionSnapshotMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-/** MyBatis-Plus adapter for {@link ModelExecutionSnapshotStore}. */
 @Repository
 @RequiredArgsConstructor
 public class MybatisModelExecutionSnapshotStore implements ModelExecutionSnapshotStore {

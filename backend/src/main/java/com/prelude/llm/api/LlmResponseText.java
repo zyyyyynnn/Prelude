@@ -1,9 +1,8 @@
 package com.prelude.llm.api;
 
 /**
- * Text as a model actually returns it. Every caller that asks for structured JSON gets a
- * Markdown-fenced body back even when the prompt forbids fences, so the unwrapping lives
- * here once instead of in each reader.
+ * Normalizes optional surrounding Markdown fences for structured JSON readers.
+ * Fence-less responses are returned trimmed and otherwise unchanged.
  */
 public final class LlmResponseText {
 

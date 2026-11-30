@@ -2203,6 +2203,7 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   align-items: center;
   gap: var(--spacing-xs);
   padding-inline-start: var(--spacing-sm);
+  visibility: hidden;
   opacity: 0;
   background: linear-gradient(
     90deg,

@@ -16,10 +16,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-/**
- * MyBatis-Plus adapter for {@link BackgroundJobStore}; the only place that names the
- * job and attempt mappers or builds a query wrapper.
- */
 @Repository
 @RequiredArgsConstructor
 public class MybatisBackgroundJobStore implements BackgroundJobStore {

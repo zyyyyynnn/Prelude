@@ -171,10 +171,6 @@ export function DropdownMenuSeparator() {
   return <Menu.Separator className="ui-menu__separator" />
 }
 
-/** The content of a menu row or submenu trigger: an optional leading glyph, the label, an
- *  optional current value beside it, and the chevron when it opens a submenu. Call sites had
- *  been composing these four pieces from the internal class names, which is how the gallery's
- *  menus and the product's drifted apart. */
 export function MenuLabel({
   label,
   icon,

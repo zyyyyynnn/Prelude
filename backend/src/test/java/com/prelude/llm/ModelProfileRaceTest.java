@@ -19,14 +19,6 @@ import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * What a lost race for the account's one profile row answers with.
- *
- * <p>Which shape the database uses is not something a test can choose — two first-saves can come
- * back as a duplicate key or, because both hold a gap lock from the "no row yet" lookup and then
- * want an insert-intention lock in the same gap, as a deadlock. So the mapping is pinned directly
- * here rather than by racing and hoping the other branch is exercised.
- */
 class ModelProfileRaceTest {
 
     @Test
@@ -46,8 +38,6 @@ class ModelProfileRaceTest {
             .isEqualTo("revision_conflict");
     }
 
-    /* A lock wait that simply timed out is some other transaction holding the row, not a
-       conflicting save, and must not be reported as one. */
     @Test
     void aLockWaitTimeoutIsNotRebrandedAsAConflict() {
         CannotAcquireLockException timeout = new CannotAcquireLockException("lock wait timeout");

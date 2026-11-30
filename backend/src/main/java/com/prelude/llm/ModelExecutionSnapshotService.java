@@ -16,11 +16,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
-/**
- * Freezes immutable model execution snapshots. A run reads its configuration
- * only from the snapshot; later profile mutations affect the next snapshot,
- * never a running run.
- */
 @Service
 @RequiredArgsConstructor
 public class ModelExecutionSnapshotService {
@@ -71,11 +66,6 @@ public class ModelExecutionSnapshotService {
         return new ModelExecutionSnapshotRef(snapshotId);
     }
 
-    /**
-     * The frozen snapshot an execution run reads. Deliberately returns the store row: the
-     * execution path copies and re-models it per fallback candidate, and the model factory is
-     * built against that shape.
-     */
     public SnapshotRow require(Long snapshotId) {
         SnapshotRow snapshot = snapshotStore.findById(snapshotId);
         if (snapshot == null) {

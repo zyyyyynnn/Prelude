@@ -16,13 +16,6 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Durable background job lifecycle against real MySQL + the real Spring
- * Modulith publication registry: the dispatch event is published inside the
- * requesting transaction, persists as an EVENT_PUBLICATION row, and claims /
- * retries / duplicates / cancellation stay owned by the jobs executor. The
- * framework owns externalization; jobs never calls RabbitTemplate.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 @RecordApplicationEvents
@@ -79,8 +72,6 @@ class BackgroundJobLifecycleTest {
         var job = stored(ref.jobId());
         assertThat(job.getStatus()).isEqualTo(JobFixtures.statusPending());
         assertThat(job.getAttemptCount()).isZero();
-        // The dispatch event persisted in the same transaction: broker-down
-        // recovery has a durable anchor.
         assertThat(publicationRowsFor(ref.jobId())).isGreaterThanOrEqualTo(1);
     }
 
@@ -134,10 +125,8 @@ class BackgroundJobLifecycleTest {
         }
 
         var job = stored(ref.jobId());
-        // Three attempts exhausted the max: terminal FAILED, no further dispatch.
         assertThat(job.getStatus()).isEqualTo(JobFixtures.statusFailed());
         assertThat(job.getAttemptCount()).isEqualTo(3);
-        // Original request + the two bounded retries produced durable publications.
         assertThat(publicationRowsFor(ref.jobId())).isGreaterThanOrEqualTo(3);
         assertThat(applicationEvents.stream(JobFixtures.failedEventClass())
             .filter(event -> event.jobId().equals(ref.jobId())).count()).isEqualTo(1);
@@ -189,8 +178,6 @@ class BackgroundJobLifecycleTest {
         recoveryService.recover(ref.jobId(), java.time.LocalDateTime.now());
 
         var recovered = stored(ref.jobId());
-        // The interrupted attempt was closed and the job redispatched via the
-        // same reliable event path (a fresh durable publication exists).
         assertThat(recovered.getStatus()).isEqualTo(JobFixtures.statusPending());
         assertThat(publicationRowsFor(ref.jobId())).isGreaterThanOrEqualTo(2);
         var view = jobs.view(ref.jobId(), accountId);

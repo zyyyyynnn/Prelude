@@ -1,15 +1,5 @@
 package com.prelude.identity.api;
 
-/**
- * Port for staged avatar publication, implemented by the assets module.
- * identity never touches object storage infrastructure directly.
- *
- * Lifecycle: stage() creates a PENDING asset with its remote object and
- * returns the candidate reference; confirmReady() must be called inside the
- * same DB transaction that commits the account reference, so a failure of
- * either rolls the account update and the READY transition back together and
- * leaves the asset PENDING for the reconciler.
- */
 public interface AvatarStoragePort {
 
     /**

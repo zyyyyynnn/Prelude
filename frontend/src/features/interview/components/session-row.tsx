@@ -4,8 +4,8 @@ import { RiDeleteBinLine, RiPushpinFill, RiPushpinLine } from '@remixicon/react'
 
 export type SessionRowState = 'idle' | 'active' | 'loading' | 'error'
 
-/** One row of the session list: open the session, pin it, or delete it. The pin and
- *  delete actions ride on hover/focus so the row keeps a single tab stop. */
+/** One row of the session list: open the session, pin it, or delete it. Idle actions leave
+ *  the tab order; focusing the row reveals them for keyboard and pointer use. */
 export function SessionRow({
   name,
   state = 'idle',
@@ -53,7 +53,7 @@ export function SessionRow({
           <Icon as={RiPushpinFill} size="sm" />
         </span>
       )}
-      <div className="session-row-actions group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+      <div className="session-row-actions group-hover/row:visible group-focus-within/row:visible group-hover/row:opacity-100 group-focus-within/row:opacity-100">
         <IconTooltip label={pinned ? '取消置顶' : '置顶会话'}>
           <button
             className="row-action ui-action ui-action-icon"

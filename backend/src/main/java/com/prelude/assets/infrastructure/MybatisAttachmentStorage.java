@@ -31,7 +31,8 @@ public class MybatisAttachmentStorage implements AttachmentStorage {
         return attachmentMapper.selectList(new LambdaQueryWrapper<StoredAttachmentEntity>()
                 .in(StoredAttachmentEntity::getId, attachmentIds)
                 .eq(StoredAttachmentEntity::getAccountId, accountId)
-                .isNull(StoredAttachmentEntity::getScopeType))
+                .isNull(StoredAttachmentEntity::getScopeType)
+                .orderByAsc(StoredAttachmentEntity::getId))
             .stream()
             .map(this::toRow)
             .toList();

@@ -13,10 +13,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-/**
- * Local realtime hub: multi-connection fan-out, completion cleanup, and
- * removal of sinks that fail during publish.
- */
 class LocalRealtimeHubTest {
 
     private static final Long SESSION_ID = 77L;

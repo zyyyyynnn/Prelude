@@ -39,7 +39,6 @@ export function Panel({
 }) {
   const fill = layout === 'fill'
   const Heading = level === 3 ? 'h3' : 'h2'
-  /* The card layout takes its stack from Card, so it must not also declare a display. */
   const shell = fill
     ? cn('flex flex-col min-h-0 flex-1', className)
     : cn('max-w-(--layout-workspace-content-max-inline-size)', className)
@@ -63,9 +62,6 @@ export function Panel({
       )}
     </header>
   )
-  /* A filled panel's body is the scroll container, and a body of prose can hold nothing
-     focusable, so the scrolling belongs to `ScrollRegion` rather than to a class list and a
-     `tabIndex` this component would have to remember. */
   const body = fill ? (
     <ScrollRegion
       className={cn('flex min-w-0 flex-1 flex-col gap-md p-lg text-sm leading-base', bodyClassName)}
@@ -107,9 +103,6 @@ export function Panel({
   )
 }
 
-/** A band inside a panel that is its own subject: the hairline that opens it, the room the
- *  line needs on both sides, and the tight gap that keeps its heading with its controls.
- *  The gallery shows the same band the two settings sections render. */
 export function SubSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-sm border-t border-border pt-md">

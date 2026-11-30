@@ -5,10 +5,6 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * Adapts the calling HTTP session to the port use cases depend on, so no use case
- * names {@link HttpSession}.
- */
 @Component
 @RequiredArgsConstructor
 public class ServletHttpSessionAccess implements HttpSessionAccess {

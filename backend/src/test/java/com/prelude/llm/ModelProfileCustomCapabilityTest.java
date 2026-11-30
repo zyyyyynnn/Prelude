@@ -139,8 +139,6 @@ class ModelProfileCustomCapabilityTest {
         TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
         ModelCapabilityJson capabilityJson = new ModelCapabilityJson(objectMapper);
 
-        // The profile row is stubbed, so the store must reflect writes back into that
-        // same row; otherwise a save followed by a read would see the pre-save profile.
         com.prelude.llm.application.port.ModelProfileStore profileStore =
             new com.prelude.llm.application.port.ModelProfileStore() {
                 @Override

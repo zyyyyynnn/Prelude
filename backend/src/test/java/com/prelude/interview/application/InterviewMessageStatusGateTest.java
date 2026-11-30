@@ -66,7 +66,7 @@ class InterviewMessageStatusGateTest {
     @Test
     void appendsWhenTheLockedSessionIsStillOngoing() {
         when(sessions.lockAppendOrder(9L)).thenReturn(InterviewSessionStatus.ONGOING);
-        when(messages.findLatestForAppend(9L)).thenReturn(null);
+        when(messages.findLatestForUpdate(9L)).thenReturn(null);
 
         InterviewMessage inserted = service.insertUserMessage(9L, "answer");
 
@@ -80,7 +80,7 @@ class InterviewMessageStatusGateTest {
     @Test
     void assistantMessagesAwaitAnAnswerAndSystemMessagesDoNot() {
         when(sessions.lockAppendOrder(9L)).thenReturn(InterviewSessionStatus.ONGOING);
-        when(messages.findLatestForAppend(9L)).thenReturn(null);
+        when(messages.findLatestForUpdate(9L)).thenReturn(null);
 
         assertThat(service.insertAssistantMessage(9L, "question").getAssessmentStatus()).isNull();
         assertThat(stage.isAwaitingAnswer()).isTrue();
@@ -94,7 +94,7 @@ class InterviewMessageStatusGateTest {
     @Test
     void reAnswerMarksThePreviousAnswerAsSuperseded() {
         when(sessions.lockAppendOrder(9L)).thenReturn(InterviewSessionStatus.ONGOING);
-        when(messages.findLatestForAppend(9L)).thenReturn(null);
+        when(messages.findLatestForUpdate(9L)).thenReturn(null);
         InterviewMessage previous = new InterviewMessage();
         previous.setId(4L);
         previous.setSessionId(9L);

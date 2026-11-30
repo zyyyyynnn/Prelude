@@ -5,7 +5,6 @@ import com.prelude.BusinessException;
 import java.util.Arrays;
 import java.util.List;
 
-/** The three user-configured HTTP protocol contracts supported by Prelude. */
 public enum CustomLlmProtocol {
     OPENAI_RESPONSES("openai-responses", "OpenAI Responses", "/responses"),
     OPENAI_CHAT_COMPLETIONS("openai-chat-completions", "OpenAI Chat Completions", "/chat/completions"),

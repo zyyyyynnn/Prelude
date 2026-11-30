@@ -1,7 +1,6 @@
 import type { InterviewMessageRecord, InterviewSessionDetailResponse } from '../types'
 import { interviewQueryKeys } from '../query-keys'
 
-/** The one cache write the stream needs; React Query satisfies it at the call site. */
 export type SessionReportCache = {
   setQueryData(
     key: ReturnType<typeof interviewQueryKeys.session>,
@@ -65,7 +64,6 @@ export function handleInterviewStreamEvent(
     return
   }
   if (name === 'error') {
-    // Fail the stream promise so the mutation's error path discards the optimistic turn.
     throw new Error(data)
   }
 }

@@ -6,7 +6,6 @@ import type {
   ReasoningLevel,
 } from './types'
 
-/** Providers publish their model catalog; the saved capability is the fallback for custom endpoints. */
 export function providerModels(
   providers: LlmProviderResponse[],
   providerKey: string,
@@ -16,7 +15,6 @@ export function providerModels(
   return provider?.models.length ? provider.models : fallback
 }
 
-/** First blocking draft error, or null when the draft can be saved. */
 export function llmDraftError({
   provider,
   model,
@@ -65,5 +63,7 @@ export function createProviderDraft(current: LlmConfigPayload, provider: string)
     model: '',
     customEndpointUrl: isCustomProvider(provider) ? '' : undefined,
     apiKey: undefined,
+    reasoningLevel: 'AUTO',
+    fallbackModels: [],
   }
 }

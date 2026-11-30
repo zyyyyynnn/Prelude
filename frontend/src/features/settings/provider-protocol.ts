@@ -1,4 +1,3 @@
-/** Protocol-level endpoint conventions only. Model IDs/capabilities come from the backend. */
 export const customProviderProtocol = {
   'openai-responses': {
     endpointSuffix: '/responses',

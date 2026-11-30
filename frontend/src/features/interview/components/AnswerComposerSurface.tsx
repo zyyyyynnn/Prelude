@@ -116,8 +116,6 @@ export function AnswerComposerSurface({
               )}
             </Button>
           </IconTooltip>
-          {/* Held, the control keeps its box: the words fade and the meter takes their
-              place, so the row it sits in never moves. */}
           {voice ? (
             <Button
               type="button"

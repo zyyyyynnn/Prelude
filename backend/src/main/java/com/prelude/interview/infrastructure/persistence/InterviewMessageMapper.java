@@ -23,7 +23,7 @@ public interface InterviewMessageMapper extends BaseMapper<InterviewMessageEntit
      * transaction had already looked at the session would number itself from a "last message"
      * that a concurrent commit has since moved past. A locking read is a current read.
      */
-    default InterviewMessageEntity findLatestForAppend(Long sessionId) {
+    default InterviewMessageEntity findLatestForUpdate(Long sessionId) {
         return selectOne(new LambdaQueryWrapper<InterviewMessageEntity>()
             .eq(InterviewMessageEntity::getSessionId, sessionId)
             .orderByDesc(InterviewMessageEntity::getSeqNum)

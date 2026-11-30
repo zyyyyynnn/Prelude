@@ -6,10 +6,6 @@ import com.prelude.identity.api.SessionValidity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/**
- * Opens the server-sent-events channel for an interview. The caller owns the stream
- * lifecycle; this use case only authorizes the listener and announces the connection.
- */
 @Service
 @RequiredArgsConstructor
 public class ListenInterview {

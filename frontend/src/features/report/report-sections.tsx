@@ -10,9 +10,6 @@ import type {
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/react'
 import { Button, Icon, ScoreTile } from '@/shared/ui'
 
-/** A report section: the hairline that separates it from the one above, the room that line
- *  needs on both sides, and the gap binding its heading to its content. `gap="sm"` is the
- *  closing advice block, which carries no heading of its own. */
 export function ReportSection({
   children,
   gap = 'lg',
@@ -32,9 +29,6 @@ export function ReportSection({
   )
 }
 
-/** A report section opens the same way: the eyebrow naming the dimension, then the title
- *  stating it. With an action the pair sits on one line against it; without one the heading
- *  is its own block. Written out per section, the eyebrow weight and the balancing drifted. */
 export function SectionHeading({
   eyebrow,
   title,

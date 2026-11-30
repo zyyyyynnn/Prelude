@@ -76,7 +76,6 @@ export type LlmCapabilityDiscoveryPayload = {
   model: string
 }
 
-/** The theme choices as the settings panel and the gallery both show them. */
 export const themeOptions: Array<{
   value: ThemePreference
   label: string

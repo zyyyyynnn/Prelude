@@ -22,13 +22,6 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Single problem-details writer for the API.
- *
- * <p>Extending {@link ResponseEntityExceptionHandler} is what keeps request-level failures
- * (unreadable body, wrong type, wrong method) on their own protocol status; without it the
- * catch-all below would report every one of them as a server error.
- */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {

@@ -9,7 +9,6 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-/** MyBatis-Plus adapter for {@link ModelProfileStore}; the only place that names the mapper. */
 @Repository
 @RequiredArgsConstructor
 public class MybatisModelProfileStore implements ModelProfileStore {

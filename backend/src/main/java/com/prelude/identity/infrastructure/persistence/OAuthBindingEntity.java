@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.prelude.identity.domain.OAuthBinding;
 import lombok.Data;
 
-/** Row shape of {@code oauth_binding}; keeps the table mapping out of the domain model. */
 @Data
 @TableName("oauth_binding")
 public class OAuthBindingEntity {

@@ -4,10 +4,6 @@ import com.prelude.llm.application.port.ProviderCredentialStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * Resolves and decrypts an account-scoped provider credential. Execution hot
- * paths depend on this instead of the full profile configuration service.
- */
 @Component
 @RequiredArgsConstructor
 class ProviderCredentialResolver {

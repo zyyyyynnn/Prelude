@@ -7,9 +7,6 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/**
- * Production architecture only: test doubles may name any type they need to drive a seam.
- */
 @AnalyzeClasses(packages = "com.prelude", importOptions = ImportOption.DoNotIncludeTests.class)
 class FrameworkLeakageTest {
 
@@ -40,7 +37,6 @@ class FrameworkLeakageTest {
         "javax.servlet..",
     };
 
-    /** Domain models stay independent of delivery, persistence and serialization frameworks. */
     @ArchTest
     static final ArchRule DOMAIN_STAYS_FRAMEWORK_FREE = noClasses()
         .that().resideInAPackage("..domain..")
@@ -51,27 +47,25 @@ class FrameworkLeakageTest {
             )
         );
 
-    /** Ports and DTOs are the contract other layers implement; they cannot name a table. */
     @ArchTest
     static final ArchRule API_STAYS_PERSISTENCE_FREE = noClasses()
         .that().resideInAPackage("..api..")
         .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE_FRAMEWORKS);
 
-    /**
-     * Use cases reach storage through a repository port. Holding a mapper and building a
-     * query wrapper in the application layer leaves no seam to test the policy through.
-     */
+    @ArchTest
+    static final ArchRule ASSETS_APPLICATION_STAYS_AWS_FREE = noClasses()
+        .that().resideInAPackage("com.prelude.assets..")
+        .and().resideOutsideOfPackages("..infrastructure..")
+        .should().dependOnClassesThat().resideInAnyPackage("software.amazon.awssdk..");
+
     @ArchTest
     static final ArchRule APPLICATION_STAYS_PERSISTENCE_FREE = noClasses()
         .that().resideInAPackage("..application..")
         .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE_FRAMEWORKS);
 
     /**
-     * The package-name rules above only reach classes that happen to sit in a
-     * {@code persistence}/{@code application} package. A service or component at a module
-     * root is invisible to them, which is how a mapper came to be injected straight into
-     * {@code BackgroundJobService}. Judging by the stereotype instead of the package makes
-     * the rule cover every bean that is meant to be a use case.
+     * Package rules miss module-root beans, so service and component stereotypes apply the
+     * same persistence ban to every use case outside infrastructure and web adapters.
      */
     @ArchTest
     static final ArchRule SERVICE_BEANS_STAY_PERSISTENCE_FREE = noClasses()
@@ -80,21 +74,14 @@ class FrameworkLeakageTest {
         .and().resideOutsideOfPackages("..infrastructure..", "..persistence..", "..web..", "..api..")
         .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE_FRAMEWORKS);
 
-    /**
-     * The API surface is a contract: it names business types, never the transport that
-     * happens to carry them. Nothing here has needed Spring MVC or the servlet API yet,
-     * and this rule is what keeps the next controller from being written into it.
-     */
     @ArchTest
     static final ArchRule API_STAYS_WEB_FREE = noClasses()
         .that().resideInAPackage("..api..")
         .should().dependOnClassesThat().resideInAnyPackage(WEB_FRAMEWORKS);
 
     /**
-     * A use case is transport-neutral: it cannot name a multipart upload, an HTTP session
-     * or an SSE emitter. {@code StreamChatTurn} and {@code ListenInterview} used to build
-     * and return the emitter themselves, which made them HTTP adapters; the emitter is now
-     * constructed in {@code ..web..} and handed in.
+     * Use cases stay transport-neutral: they cannot name multipart uploads, HTTP sessions,
+     * SSE emitters, or WebSocket transport types.
      */
     @ArchTest
     static final ArchRule APPLICATION_STAYS_TRANSPORT_FREE = noClasses()
@@ -103,13 +90,10 @@ class FrameworkLeakageTest {
             "org.springframework.web.multipart..",
             "jakarta.servlet.http..",
             "javax.servlet.http..",
+            "org.springframework.web.socket..",
             "org.springframework.web.servlet.mvc.method.annotation.SseEmitter"
         );
 
-    /**
-     * The root package is cross-cutting glue (composition root, envelope, exception, security
-     * wiring). Naming a module type from here would make the glue a second business layer.
-     */
     @ArchTest
     static final ArchRule ROOT_STAYS_MODULE_FREE = noClasses()
         .that().resideInAPackage("com.prelude")
@@ -126,9 +110,6 @@ class FrameworkLeakageTest {
             "com.prelude.artifact..",
             "com.prelude.activity..",
             "com.prelude.context..",
-            /* The four placeholder modules are pinned in the topology precisely so the root
-               package cannot become their first consumer: a root class reaching into a
-               not-yet-built module is how a shared kernel sneaks back in. */
             "com.prelude.agent..",
             "com.prelude.settings..",
             "com.prelude.telemetry..",

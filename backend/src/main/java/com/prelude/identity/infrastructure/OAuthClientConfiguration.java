@@ -18,10 +18,6 @@ import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * OAuth2 client registrations are built from deployment configuration only.
- * Without configured credentials no repository exists and password login keeps working.
- */
 @Configuration
 @EnableConfigurationProperties(OAuthClientConfiguration.OAuthClientProperties.class)
 public class OAuthClientConfiguration {

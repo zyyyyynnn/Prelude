@@ -45,8 +45,6 @@ export function Dialog({
             className={cn('ui-dialog', workspace && 'ui-dialog--workspace', className)}
           >
             <BaseDialog.Title className="sr-only">{title}</BaseDialog.Title>
-            {/* A workspace shell is full-bleed, so its own header owns the dismiss
-                affordance; a floating close button here would overlap caller content. */}
             {showClose && !workspace && (
               <BaseDialog.Close
                 className="ui-dialog__close ui-action ui-action-icon"

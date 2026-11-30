@@ -35,8 +35,6 @@ public class AuthenticationService {
         try {
             accounts.add(account);
         } catch (DuplicateKeyException exception) {
-            // The check above is only a fast path; concurrent registrations of the same username
-            // reach the unique index, which is the actual authority.
             throw BusinessException.badRequest("用户名已存在");
         }
     }
@@ -51,7 +49,6 @@ public class AuthenticationService {
         if (pending != null && account.getEmail() != null
             && pending.verifiedEmail().equalsIgnoreCase(account.getEmail())) {
             oauthLoginService.createBindingExact(pending.provider(), pending.providerSubject(), account.getId());
-            // One-shot: the completed intent must not survive the rotated session.
             session.removeAttribute(OAuthLoginService.PENDING_ATTRIBUTE);
         }
         return new AccountPrincipal(account.getId(), account.getUsername());

@@ -23,7 +23,6 @@ public class VoiceServiceImpl implements VoicePort {
     private final VoiceModelAccessPort voiceModelAccessPort;
     private final ObjectMapper objectMapper;
 
-    // Voice circuit-breaker budget: all transport timeouts stay at 3s.
     private final OkHttpClient voiceHttpClient = new OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
             .readTimeout(3, TimeUnit.SECONDS)

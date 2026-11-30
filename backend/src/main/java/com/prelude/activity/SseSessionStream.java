@@ -1,5 +1,7 @@
 package com.prelude.activity;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -7,17 +9,19 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * One server-sent-events connection plus everything that keeps it honest: registration in
  * the realtime hub, a heartbeat so idle proxies do not drop a long turn, and a single owner
  * for the emitter lifecycle callbacks.
  *
- * <p>Callers must not touch {@link #emitter()}'s {@code onTimeout}/{@code onError}/
- * {@code onCompletion}: those are set here once, and each is a setter, so assigning them
- * elsewhere silently drops the heartbeat shutdown and the hub unregistration.
+ * <p>The transport handle is returned only after lifecycle callbacks are locked; later
+ * replacement attempts fail instead of dropping heartbeat shutdown or hub unregistration.
  */
 public final class SseSessionStream {
+
+    private static final Logger log = LoggerFactory.getLogger(SseSessionStream.class);
 
     /**
      * A turn can occupy the LLM call timeout once per transport attempt, so this is a ceiling
@@ -26,7 +30,6 @@ public final class SseSessionStream {
     private static final long TIMEOUT_MS = 300_000L;
     private static final long HEARTBEAT_INTERVAL_MS = 30_000L;
 
-    /** What the client is told when the ceiling above expires. */
     private static final String TIMEOUT_MESSAGE = "连接超时，请重试";
 
     private final SseEmitter emitter;
@@ -48,7 +51,7 @@ public final class SseSessionStream {
         Long sessionId,
         ScheduledExecutorService heartbeatExecutor
     ) {
-        SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
+        OwnedSseEmitter emitter = new OwnedSseEmitter(TIMEOUT_MS);
         String connectionId = UUID.randomUUID().toString();
         SessionStreamSink sink = new SessionStreamSink() {
             @Override
@@ -88,6 +91,7 @@ public final class SseSessionStream {
             stream.completeWithError(TIMEOUT_MESSAGE);
         });
         emitter.onError(error -> shutdown.run());
+        emitter.lockCallbacks();
         return stream;
     }
 
@@ -104,14 +108,49 @@ public final class SseSessionStream {
         connection.complete();
     }
 
-    /** Tells the client why the stream ended, then closes it. */
     public void completeWithError(String message) {
         try {
             connection.send("error", message);
-        } catch (RuntimeException ignored) {
-            // Connection may already be closed.
+        } catch (RuntimeException error) {
+            log.warn("Failed to deliver SSE error frame", error);
         } finally {
             complete();
+        }
+    }
+
+    private static final class OwnedSseEmitter extends SseEmitter {
+        private boolean callbacksLocked;
+
+        private OwnedSseEmitter(Long timeout) {
+            super(timeout);
+        }
+
+        private void lockCallbacks() {
+            callbacksLocked = true;
+        }
+
+        @Override
+        public void onTimeout(Runnable callback) {
+            ensureUnlocked();
+            super.onTimeout(callback);
+        }
+
+        @Override
+        public void onError(Consumer<Throwable> callback) {
+            ensureUnlocked();
+            super.onError(callback);
+        }
+
+        @Override
+        public void onCompletion(Runnable callback) {
+            ensureUnlocked();
+            super.onCompletion(callback);
+        }
+
+        private void ensureUnlocked() {
+            if (callbacksLocked) {
+                throw new IllegalStateException("SSE lifecycle callbacks are owned by SseSessionStream");
+            }
         }
     }
 

@@ -17,12 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * SSRF guard for account-configured custom model endpoints.
- * Rejects non-HTTPS roots (unless explicitly allowed), non-approved ports,
- * internal host suffixes, and resolved non-public addresses. Configuration-time
- * validation and runtime DNS lookup share the same rules.
- */
 @Component
 public class CustomLlmEgressPolicy {
 
@@ -56,10 +50,6 @@ public class CustomLlmEgressPolicy {
         this.delegateDns = delegateDns;
     }
 
-    /**
-     * Validates a custom endpoint root and returns it as a URI for runtime
-     * model construction. Same SSRF rules as configuration-time validation.
-     */
     public java.net.URI requireValidRoot(String endpoint) {
         validateConfiguredEndpoint(endpoint);
         try {
@@ -129,57 +119,56 @@ public class CustomLlmEgressPolicy {
     }
 
     private boolean isPublicIpv4(byte[] bytes) {
-        int first = Byte.toUnsignedInt(bytes[0]);
-        int second = Byte.toUnsignedInt(bytes[1]);
-        int third = Byte.toUnsignedInt(bytes[2]);
-        for (Ipv4Range range : BLOCKED_IPV4_RANGES) {
-            if (range.contains(first, second, third)) {
-                return false;
+        int value = (Byte.toUnsignedInt(bytes[0]) << 24)
+            | (Byte.toUnsignedInt(bytes[1]) << 16)
+            | (Byte.toUnsignedInt(bytes[2]) << 8)
+            | Byte.toUnsignedInt(bytes[3]);
+        return BLOCKED_IPV4_NETWORKS.stream().noneMatch(network -> network.contains(value));
+    }
+
+    static final class Ipv4Network {
+        private final int network;
+        private final int prefixLength;
+
+        Ipv4Network(String name, String cidr) {
+            String[] parts = cidr.split("/");
+            String[] octets = parts[0].split("\\.");
+            if (parts.length != 2 || octets.length != 4) {
+                throw new IllegalArgumentException("Invalid IPv4 network " + name + ": " + cidr);
             }
-        }
-        return true;
-    }
-
-    /** Blocked reserved IPv4 range. -1 leaves that octet unconstrained. */
-    private record Ipv4Range(
-        int firstMin,
-        int firstMax,
-        int secondMin,
-        int secondMax,
-        int thirdMin,
-        int thirdMax
-    ) {
-
-        boolean contains(int first, int second, int third) {
-            return inRange(first, firstMin, firstMax)
-                && inRange(second, secondMin, secondMax)
-                && inRange(third, thirdMin, thirdMax);
+            int address = 0;
+            for (String octet : octets) {
+                address = (address << 8) | Integer.parseInt(octet);
+            }
+            int prefix = Integer.parseInt(parts[1]);
+            if (prefix < 0 || prefix > 32) {
+                throw new IllegalArgumentException("Invalid IPv4 prefix for " + name + ": " + cidr);
+            }
+            this.network = address;
+            this.prefixLength = prefix;
         }
 
-        private static boolean inRange(int value, int min, int max) {
-            return (min < 0 || value >= min) && (max < 0 || value <= max);
+        boolean contains(int address) {
+            int mask = prefixLength == 0 ? 0 : 0xffffffff << (32 - prefixLength);
+            return (address & mask) == (network & mask);
         }
     }
 
-    private static final Ipv4Range[] BLOCKED_IPV4_RANGES = {
-        // This network, private, loopback, multicast/reserved
-        new Ipv4Range(0, 0, -1, -1, -1, -1),
-        new Ipv4Range(10, 10, -1, -1, -1, -1),
-        new Ipv4Range(127, 127, -1, -1, -1, -1),
-        new Ipv4Range(224, 255, -1, -1, -1, -1),
-        // CGNAT, link-local, private
-        new Ipv4Range(100, 100, 64, 127, -1, -1),
-        new Ipv4Range(169, 169, 254, 254, -1, -1),
-        new Ipv4Range(172, 172, 16, 31, -1, -1),
-        // IETF protocol assignments, TEST-NET-1, private
-        new Ipv4Range(192, 192, 0, 0, 0, 0),
-        new Ipv4Range(192, 192, 0, 0, 2, 2),
-        new Ipv4Range(192, 192, 168, 168, -1, -1),
-        // Benchmarking, TEST-NET-2, TEST-NET-3
-        new Ipv4Range(198, 198, 18, 19, -1, -1),
-        new Ipv4Range(198, 198, 51, 51, 100, 100),
-        new Ipv4Range(203, 203, 0, 0, 113, 113),
-    };
+    private static final List<Ipv4Network> BLOCKED_IPV4_NETWORKS = List.of(
+        new Ipv4Network("this-network", "0.0.0.0/8"),
+        new Ipv4Network("private-10", "10.0.0.0/8"),
+        new Ipv4Network("loopback", "127.0.0.0/8"),
+        new Ipv4Network("multicast-reserved", "224.0.0.0/3"),
+        new Ipv4Network("cgnat", "100.64.0.0/10"),
+        new Ipv4Network("link-local", "169.254.0.0/16"),
+        new Ipv4Network("private-172", "172.16.0.0/12"),
+        new Ipv4Network("ietf-protocol", "192.0.0.0/32"),
+        new Ipv4Network("test-net-1", "192.0.2.0/32"),
+        new Ipv4Network("private-192-168", "192.168.0.0/16"),
+        new Ipv4Network("benchmarking", "198.18.0.0/15"),
+        new Ipv4Network("test-net-2", "198.51.100.0/24"),
+        new Ipv4Network("test-net-3", "203.0.113.0/24")
+    );
 
     private boolean isPublicIpv6(byte[] bytes) {
         int first = Byte.toUnsignedInt(bytes[0]);

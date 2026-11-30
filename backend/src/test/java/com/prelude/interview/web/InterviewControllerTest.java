@@ -70,7 +70,6 @@ class InterviewControllerTest {
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any()))
             .thenReturn(connection);
-        // The real stream schedules a heartbeat; without a future, complete() cannot cancel it.
         when(heartbeatExecutor.scheduleAtFixedRate(
                 org.mockito.ArgumentMatchers.any(Runnable.class),
                 org.mockito.ArgumentMatchers.anyLong(),
@@ -264,10 +263,6 @@ class InterviewControllerTest {
         verify(streamChatTurn).execute(eq(41L), eq("我的回答"), eq(false), isNull(), isNull(), isNull(), any(com.prelude.activity.SseSessionStream.class));
     }
 
-    /* A missing `content` is deliberately not rejected here: auto-start opens a session by
-       posting an empty turn, and only `RunInterviewTurn` can tell that case from an empty
-       answer inside an existing conversation. This locks the boundary so a future
-       `@NotBlank` on the DTO cannot silently kill the opening question. */
     @Test
     void chatForwardsABodyWithoutContentSoAutoStartReachesTheUseCase() throws Exception {
         mockMvc.perform(post("/api/interview/41/chat")

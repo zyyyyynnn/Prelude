@@ -46,8 +46,6 @@ export function PromptBar({
   useLayoutEffect(() => {
     if (!input.current) return
     input.current.style.height = '0px'
-    // `prompt-bar-input` caps the grown height with `max-block-size`, so the autosize
-    // only reports the content height; the cap is not repeated here.
     input.current.style.height = `${input.current.scrollHeight}px`
   }, [value])
 
@@ -99,17 +97,12 @@ export function PromptBar({
   )
 }
 
-/** A read-only fact pinned into the prompt bar's control row, e.g. the frozen model. */
-/** The row of context controls at the head of the composer's action line. The bar already
- *  gives them a non-shrinking lane; this owns how the controls themselves sit inside it. */
 export function PromptBarActions({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 items-center gap-xs">{children}</div>
 }
 
+/** A read-only fact pinned into the prompt bar's control row, e.g. the frozen model. */
 export function PromptBarFact({ label, icon }: { label: string; icon: ReactNode }) {
-  /* The fact already reads as context through `prompt-bar-control-text`'s tertiary colour; the
-     extra 28% dim pushed that text to 3.32:1 against the surface, under the 4.5:1 the WCAG AA tag
-     set this repo scans for. */
   return (
     <IconTooltip label={label}>
       <span className="prompt-bar-control prompt-bar-control-text" tabIndex={0}>
@@ -197,7 +190,6 @@ export function ContextAttachment({
   )
 }
 
-/** The voice lane's states, mirrored by `.ui-button--hold` in the sheet. */
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'speaking'
 
 /** The microphone's own level, drawn as bars inside the hold control. The analyser runs
@@ -209,8 +201,6 @@ export function VoiceLevelMeter({ stream }: { stream: MediaStream | null }) {
 
   useEffect(() => {
     if (!stream) return
-    /* Reduced motion still gets a reading: the meter samples one frame and stops instead
-       of pumping, so the control shows what the microphone sounds like without animating. */
     const continuous = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let context: AudioContext | undefined
     let frame = 0

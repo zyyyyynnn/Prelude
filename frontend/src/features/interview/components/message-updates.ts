@@ -1,7 +1,3 @@
-/**
- * Pure message-list merge used by the interview stream. Kept free of React Query so the
- * merge rules can be judged by node without a browser.
- */
 export type InterviewMessageRecord = {
   id: number
   role: 'system' | 'user' | 'assistant'

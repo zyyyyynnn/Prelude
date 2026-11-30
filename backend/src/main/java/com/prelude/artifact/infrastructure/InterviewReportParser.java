@@ -40,10 +40,6 @@ public class InterviewReportParser implements ReportParser {
         }
     }
 
-    /**
-     * A model that is told to answer with a bare array sometimes wraps it in prose first,
-     * so the bracketed span is recovered before the read.
-     */
     @Override
     public <T> List<T> parseItems(String content, Class<T> itemType) {
         String json = LlmResponseText.stripJsonFence(content == null ? "" : content);

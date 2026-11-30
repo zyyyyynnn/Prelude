@@ -29,13 +29,6 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 /**
  * Every row type a mapper reads must name its table explicitly, and that table must
  * still exist in the schema the migrations build.
- *
- * <p>MyBatis-Plus falls back to a camel-case-to-underscore guess of the class name when
- * {@code @TableName} is absent, which silently rewrites the table when the domain class
- * is renamed, so a row type whose name drifts from its table fails only at runtime with
- * a 500. {@code PositionTemplate} was renamed to {@code Position} and its mapping broke
- * exactly this way. Naming the table on the row type, and proving here that the name is
- * one the schema still creates, turns that rename into a compile-time-red test instead.
  */
 class MapperTableNameTest {
 
@@ -79,16 +72,10 @@ class MapperTableNameTest {
                 .contains(binding.value());
         }
 
-        // Guards against the mapper discovery itself silently finding nothing.
         assertThat(rowTypes).hasSizeGreaterThanOrEqualTo(19);
-        // Every mapper has to be readable, or its row type goes unexamined above.
         assertThat(unresolvedMappers).isEmpty();
     }
 
-    /**
-     * The schema itself must keep creating every table the mappers bind. Without this, renaming
-     * a table in the migration would leave the row type pointing at a table that no longer exists.
-     */
     @Test
     @DisplayName("Every table a mapper binds is still created by the schema")
     void everyBoundTableStillExistsInTheSchema() throws Exception {
@@ -142,11 +129,6 @@ class MapperTableNameTest {
         return argument instanceof Class<?> type ? type : null;
     }
 
-    /**
-     * The tables that exist once every migration has run, in version order: a later
-     * {@code DROP TABLE} removes what an earlier {@code CREATE TABLE} added, so reading
-     * the scripts as one unordered set would keep a dropped table looking alive.
-     */
     private static Set<String> tablesCreatedByMigrations() throws IOException {
         var tables = new HashSet<String>();
         var resolver = new PathMatchingResourcePatternResolver();

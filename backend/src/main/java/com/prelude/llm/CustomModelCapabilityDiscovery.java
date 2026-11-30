@@ -24,11 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Selected-model capability discovery for user-supplied protocols. Anthropic
- * exposes model metadata directly; OpenAI-style protocols require a narrow
- * parameter-acceptance probe. Any inconclusive probe stays conservative.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -105,8 +100,8 @@ public class CustomModelCapabilityDiscovery {
                 addIfSupported(levels, effort, "high", ReasoningLevel.HIGH);
                 addIfSupported(levels, effort, "xhigh", ReasoningLevel.XHIGH);
                 addIfSupported(levels, effort, "max", ReasoningLevel.MAX);
-                // Anthropic structured_outputs requires a concrete JSON schema. Prelude currently
-                // carries response semantics here, not a provider-native schema, so it is not exposed.
+                // Prelude's current request model has no provider-native JSON schema, so Anthropic
+                // structured output is not exposed.
                 return capabilityCatalog.customCapability(provider, model, levels, false, vision);
             }
         } catch (Exception exception) {

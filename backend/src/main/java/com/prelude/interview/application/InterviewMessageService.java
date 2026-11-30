@@ -132,7 +132,7 @@ public class InterviewMessageService {
     }
 
     private int nextSeqNum(Long sessionId) {
-        InterviewMessage latest = interviewMessageRepository.findLatestForAppend(sessionId);
+        InterviewMessage latest = interviewMessageRepository.findLatestForUpdate(sessionId);
         Integer seqNum = latest == null ? null : latest.getSeqNum();
         return seqNum == null ? 0 : seqNum + 1;
     }

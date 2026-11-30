@@ -54,8 +54,6 @@ export function Button({
       <span className="ui-button__content">
         {shape === 'hold' ? (
           <>
-            {/* The words keep their box while held so the control never changes width under
-                the finger; `held` is what replaces them. */}
             <span className="ui-button__label">{children}</span>
             {held}
           </>

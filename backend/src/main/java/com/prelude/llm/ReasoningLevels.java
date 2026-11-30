@@ -7,11 +7,6 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Formal reasoning vocabulary: AUTO/LOW/MEDIUM/HIGH/XHIGH/MAX. Anything else is invalid;
- * providers map these levels onto their real parameters and unsupported levels
- * are rejected instead of being silently downgraded.
- */
 @Component
 public class ReasoningLevels {
 

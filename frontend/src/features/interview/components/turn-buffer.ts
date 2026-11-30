@@ -2,7 +2,6 @@ import type { InterviewMessageRecord, InterviewSessionStatus } from '../types'
 
 export const MAX_CONTEXT_MESSAGES = 20
 
-/** Optimistic user + assistant placeholders before the stream opens. */
 export function buildOptimisticTurn(
   visible: InterviewMessageRecord[],
   content: string,
@@ -36,7 +35,6 @@ export function retryOrSupersedeTarget(
     : { supersedesMessageId: last.id }
 }
 
-/** An empty, unfinished session starts one turn and only one. */
 export function shouldAutoStart(
   session: { messages: InterviewMessageRecord[]; status?: InterviewSessionStatus } | undefined,
   sessionId: number,

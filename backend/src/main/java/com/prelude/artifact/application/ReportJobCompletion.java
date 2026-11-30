@@ -10,12 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Atomically commits report-domain state with the fenced job success. The job
- * CAS is attempted first, so a worker that has lost its attempt fence cannot
- * mutate report state. Any later critical failure rolls the whole transaction
- * back, including the job transition and its event publication.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor

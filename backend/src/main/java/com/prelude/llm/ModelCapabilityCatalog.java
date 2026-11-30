@@ -9,12 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Code-backed capability truth for the built-in models Prelude explicitly
- * supports. Models discovered from custom protocol endpoints remain
- * conservative except for capability facts established by the LLM module's
- * selected-model discovery path.
- */
 @Component
 public class ModelCapabilityCatalog {
 

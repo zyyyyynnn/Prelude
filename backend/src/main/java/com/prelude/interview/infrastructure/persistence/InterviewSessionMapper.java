@@ -2,7 +2,7 @@ package com.prelude.interview.infrastructure.persistence;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.prelude.interview.infrastructure.persistence.InterviewSessionEntity;
+import com.prelude.interview.integration.InterviewSessionStatus;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Update;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Status values come from InterviewSessionStatus rather than SQL literals.
 public interface InterviewSessionMapper extends BaseMapper<InterviewSessionEntity> {
 
     @Update("""
@@ -21,14 +20,22 @@ public interface InterviewSessionMapper extends BaseMapper<InterviewSessionEntit
           AND account_id = #{accountId}
           AND status = #{fromStatus}
         """)
-    int transitionStatusOwned(
+    int transitionStatusOwnedWire(
         @Param("sessionId") Long sessionId,
         @Param("accountId") Long accountId,
         @Param("fromStatus") String fromStatus,
         @Param("toStatus") String toStatus
     );
 
-    // Serialises message appends across processes and returns the locked status.
+    default int transitionStatusOwned(
+        Long sessionId,
+        Long accountId,
+        InterviewSessionStatus fromStatus,
+        InterviewSessionStatus toStatus
+    ) {
+        return transitionStatusOwnedWire(sessionId, accountId, fromStatus.wire(), toStatus.wire());
+    }
+
     @Select("SELECT status FROM interview_session WHERE id = #{sessionId} FOR UPDATE")
     String lockAppendOrder(@Param("sessionId") Long sessionId);
 
@@ -41,11 +48,19 @@ public interface InterviewSessionMapper extends BaseMapper<InterviewSessionEntit
         WHERE id = #{sessionId}
           AND status = #{fromStatus}
         """)
-    int updateSummaryIfStatus(
+    int updateSummaryIfStatusWire(
         @Param("sessionId") Long sessionId,
         @Param("summary") String summary,
         @Param("fromStatus") String fromStatus
     );
+
+    default int updateSummaryIfStatus(
+        Long sessionId,
+        String summary,
+        InterviewSessionStatus fromStatus
+    ) {
+        return updateSummaryIfStatusWire(sessionId, summary, fromStatus.wire());
+    }
 
     @Update("""
         UPDATE interview_session
@@ -53,12 +68,21 @@ public interface InterviewSessionMapper extends BaseMapper<InterviewSessionEntit
         WHERE id = #{sessionId}
           AND status = #{fromStatus}
         """)
-    int completeReportIfStatus(
+    int completeReportIfStatusWire(
         @Param("sessionId") Long sessionId,
         @Param("reportJson") String reportJson,
         @Param("fromStatus") String fromStatus,
         @Param("toStatus") String toStatus
     );
+
+    default int completeReportIfStatus(
+        Long sessionId,
+        String reportJson,
+        InterviewSessionStatus fromStatus,
+        InterviewSessionStatus toStatus
+    ) {
+        return completeReportIfStatusWire(sessionId, reportJson, fromStatus.wire(), toStatus.wire());
+    }
 
     @Update("""
         UPDATE interview_session
@@ -66,11 +90,19 @@ public interface InterviewSessionMapper extends BaseMapper<InterviewSessionEntit
         WHERE id = #{sessionId}
           AND status = #{fromStatus}
         """)
-    int transitionStatus(
+    int transitionStatusWire(
         @Param("sessionId") Long sessionId,
         @Param("fromStatus") String fromStatus,
         @Param("toStatus") String toStatus
     );
+
+    default int transitionStatus(
+        Long sessionId,
+        InterviewSessionStatus fromStatus,
+        InterviewSessionStatus toStatus
+    ) {
+        return transitionStatusWire(sessionId, fromStatus.wire(), toStatus.wire());
+    }
 
     @Update("""
         UPDATE interview_session

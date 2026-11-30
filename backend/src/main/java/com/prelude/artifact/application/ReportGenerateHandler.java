@@ -7,11 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/**
- * Thin job body for report generation. Claim/attempt/retry/duplicate/job
- * status belong to the jobs executor; this handler only runs the domain
- * generation once a claim succeeds and reports the outcome.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor

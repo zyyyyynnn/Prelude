@@ -1,7 +1,6 @@
 import { RoseThree } from '@/shared/brand/RoseThree'
 import type { ReactNode } from 'react'
 
-/** The waiting surface for a background turn: brand mark and what is happening. */
 export function GeneratingCard({ title, hint }: { title: ReactNode; hint: ReactNode }) {
   return (
     <div className="generating-card">
@@ -14,9 +13,6 @@ export function GeneratingCard({ title, hint }: { title: ReactNode; hint: ReactN
   )
 }
 
-/** The generating card as the product presents it: alone, centred on a plain sheet that fills
- *  whatever region is waiting. Both axes are declared so the card centres the same way in a
- *  flex column and in a grid cell — the two places that need it. */
 export function GeneratingSurface({ title, hint }: { title: ReactNode; hint: ReactNode }) {
   return (
     <div className="flex min-h-0 w-full flex-1 items-center justify-center bg-surface p-xl">

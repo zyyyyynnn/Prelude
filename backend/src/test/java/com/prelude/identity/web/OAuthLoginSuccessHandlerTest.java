@@ -151,7 +151,6 @@ class OAuthLoginSuccessHandlerTest {
             principal, principal.getAuthorities(), registrationId);
     }
 
-    /** Matches the adapted session by the id it exposes, so the adapter type stays free to change. */
     private static com.prelude.identity.application.port.HttpSessionAccess sessionAccessFor(
         org.springframework.mock.web.MockHttpSession expected) {
         org.mockito.ArgumentMatcher<com.prelude.identity.application.port.HttpSessionAccess> matcher =
