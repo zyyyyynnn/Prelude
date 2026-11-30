@@ -6,6 +6,7 @@ import com.prelude.interview.application.DeleteInterviewSession;
 import com.prelude.interview.application.FinishInterview;
 import com.prelude.interview.application.FinishInterviewResult;
 import com.prelude.interview.application.InterviewAttachmentView;
+import com.prelude.interview.application.InterviewDomainDetails;
 import com.prelude.interview.application.InterviewMessageView;
 import com.prelude.interview.application.InterviewSessionDetails;
 import com.prelude.interview.application.InterviewSessionQueryService;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -188,6 +190,29 @@ class InterviewControllerTest {
             .andExpect(jsonPath("$.data.messages[0].content").value("请先介绍一下你自己。"))
             .andExpect(jsonPath("$.data.attachments[0].fileName").value("补充材料.pdf"))
             .andExpect(jsonPath("$.data.attachments[0].image").value(false));
+    }
+
+    @Test
+    void domainExposesTheFrozenContractTurnsAndAssessments() throws Exception {
+        LocalDateTime frozenAt = LocalDateTime.parse("2026-09-01T08:00:00");
+        when(sessionQueryService.getSessionDomain(41L)).thenReturn(new InterviewDomainDetails(
+            41L,
+            new InterviewDomainDetails.Contract(
+                17L, 99L, "Java 后端工程师", "deepseek-v4-pro", "HIGH", "interview-chat",
+                Map.of("judgePrompt", "interview.judge"), Map.of("scoreMax", 10), "context-1", null, frozenAt),
+            List.of(new InterviewDomainDetails.Turn(
+                21L, 9L, 10L, "COMPLETED", null, frozenAt, frozenAt.plusMinutes(1))),
+            List.of(new InterviewDomainDetails.Assessment(
+                31L, 21L, 9L, "UNSCORED", null, null, "provider unavailable", frozenAt.plusMinutes(1)))
+        ));
+
+        mockMvc.perform(get("/api/interview/41/domain"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.contract.workflowVersion").value("interview-chat"))
+            .andExpect(jsonPath("$.data.contract.capabilityVersions.judgePrompt").value("interview.judge"))
+            .andExpect(jsonPath("$.data.turns[0].status").value("COMPLETED"))
+            .andExpect(jsonPath("$.data.assessments[0].status").value("UNSCORED"))
+            .andExpect(jsonPath("$.data.assessments[0].error").value("provider unavailable"));
     }
 
     @Test

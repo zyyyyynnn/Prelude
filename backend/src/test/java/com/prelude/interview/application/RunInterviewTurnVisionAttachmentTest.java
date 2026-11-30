@@ -52,6 +52,8 @@ class RunInterviewTurnVisionAttachmentTest {
     private final InterviewTurnCompletion completion = mock(InterviewTurnCompletion.class);
     private final InterviewJudgeService judgeService = mock(InterviewJudgeService.class);
     private final InterviewSummaryService summaryService = mock(InterviewSummaryService.class);
+    private final InterviewTurnService turnService = mock(InterviewTurnService.class);
+    private final InterviewContractService contractService = mock(InterviewContractService.class);
     private final InterviewTurnSink sink = mock(InterviewTurnSink.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
@@ -68,6 +70,8 @@ class RunInterviewTurnVisionAttachmentTest {
         completion,
         judgeService,
         summaryService,
+        turnService,
+        contractService,
         redis
     );
 
@@ -75,6 +79,10 @@ class RunInterviewTurnVisionAttachmentTest {
     void setUpRedis() {
         when(redis.opsForValue()).thenReturn(redisValues);
         when(redisValues.setIfAbsent(any(), any(), any(Duration.class))).thenReturn(true);
+        when(contractService.execution(51L)).thenReturn(new InterviewExecutionContract(
+            3L, "前端工程师", "interview-chat", "interview.chat", "interview.judge",
+            "interview.report", "interview.summary", "chat prompt", "judge prompt", "report prompt",
+            "summary prompt", 1, 10, 255));
     }
 
     private InterviewSession session() {

@@ -33,6 +33,7 @@ public class StartInterview {
     private final ResumeContextPort resumeContextPort;
     private final PositionCatalogPort positionCatalogPort;
     private final InterviewSessionRepository interviewSessionRepository;
+    private final InterviewContractService interviewContractService;
     private final ModelExecutionPort modelExecutionPort;
     private final InterviewStageManager interviewStageManager;
     private final InterviewMessageService interviewMessageService;
@@ -65,6 +66,10 @@ public class StartInterview {
         session.setStatus(InterviewSessionStatus.ONGOING);
         session.setJdText(command.jdText());
         interviewSessionRepository.add(session);
+        ModelExecutionPort.FrozenModelConfiguration modelConfiguration = modelExecutionPort.frozenConfiguration(
+            accountId, snapshotRef.snapshotId());
+        interviewContractService.freeze(
+            session, resume, position, command.jdText(), attachments, modelConfiguration);
         attachmentContextPort.bind(accountId, command.attachmentIds(), "interview", session.getId());
 
         List<String> retrievalDocuments = InterviewRetrievalDocuments.from(

@@ -37,13 +37,23 @@ class RunInterviewTurnRetryTest {
     private final InterviewTurnCompletion completion = mock(InterviewTurnCompletion.class);
     private final InterviewJudgeService judge = mock(InterviewJudgeService.class);
     private final InterviewSummaryService summary = mock(InterviewSummaryService.class);
+    private final InterviewTurnService turns = mock(InterviewTurnService.class);
+    private final InterviewContractService contracts = mock(InterviewContractService.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> redisValues = mock(ValueOperations.class);
     private final InterviewTurnSink sink = mock(InterviewTurnSink.class);
     private final RunInterviewTurn service = new RunInterviewTurn(
         sessionAccess, messages, sessions, llm, context, messageService,
-        attachments, completion, judge, summary, redis);
+        attachments, completion, judge, summary, turns, contracts, redis);
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpContract() {
+        when(contracts.execution(51L)).thenReturn(new InterviewExecutionContract(
+            3L, "Engineer", "interview-chat", "interview.chat", "interview.judge",
+            "interview.report", "interview.summary", "chat prompt", "judge prompt", "report prompt",
+            "summary prompt", 1, 10, 255));
+    }
 
     @Test
     void retryAndSupersedeAreRejectedBeforeAnyStateIsRead() {
@@ -177,6 +187,7 @@ class RunInterviewTurnRetryTest {
             .isInstanceOf(com.prelude.BusinessException.class)
             .hasMessageContaining("正在处理中");
         verifyNoInteractions(llm, completion);
+        verify(turns, never()).fail(any(), any());
     }
 
     @Test

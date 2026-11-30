@@ -1,13 +1,15 @@
 package com.prelude.interview.application;
 
 import com.prelude.BusinessException;
+import com.prelude.interview.application.repository.InterviewAssessmentRepository;
 import com.prelude.interview.application.repository.InterviewMessageRepository;
+import com.prelude.interview.application.repository.InterviewTurnRepository;
 import com.prelude.interview.application.port.JudgeOutcome;
 import com.prelude.interview.domain.AssessmentStatus;
 import com.prelude.interview.domain.InterviewMessage;
 import com.prelude.interview.domain.InterviewSession;
+import com.prelude.interview.domain.InterviewTurn;
 import com.prelude.llm.api.ModelExecutionPort;
-import com.prelude.llm.api.PromptRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,11 +39,15 @@ class InterviewJudgeServiceTest {
     private final InterviewMessageRepository messages = mock(InterviewMessageRepository.class);
     private final ModelExecutionPort llm = mock(ModelExecutionPort.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
-    private final PromptRegistry prompts = mock(PromptRegistry.class);
+    private final InterviewContractService contracts = mock(InterviewContractService.class);
+    private final InterviewTurnRepository turns = mock(InterviewTurnRepository.class);
+    private final InterviewAssessmentRepository assessments = mock(InterviewAssessmentRepository.class);
+    private final InterviewAssessmentWriter assessmentWriter = new InterviewAssessmentWriter(
+        messages, turns, assessments);
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private final InterviewJudgeService service = new InterviewJudgeService(
-        messages, llm, new ObjectMapper(), redis, prompts);
+        messages, llm, new ObjectMapper(), redis, contracts, assessmentWriter);
     private final InterviewSession session = new InterviewSession();
     private final InterviewMessage answer = new InterviewMessage();
 
@@ -64,10 +70,19 @@ class InterviewJudgeServiceTest {
         question.setSeqNum(1);
         when(messages.listBySession(7L)).thenReturn(List.of(question, answer));
         when(messages.findById(11L)).thenReturn(answer);
+        when(messages.findByIdForUpdate(11L)).thenReturn(answer);
         when(messages.updateAssessmentIfPending(any())).thenReturn(1);
+        InterviewTurn turn = new InterviewTurn();
+        turn.setId(21L);
+        turn.setUserMessageId(11L);
+        when(turns.findByUserMessageId(11L)).thenReturn(turn);
+        when(assessments.update(any())).thenReturn(1);
         when(redis.opsForValue()).thenReturn(values);
         when(values.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
-        when(prompts.load(anyString())).thenReturn("judge prompt");
+        when(contracts.execution(7L)).thenReturn(new InterviewExecutionContract(
+            5L, "Java 后端", "interview-chat", "interview.chat", "interview.judge",
+            "interview.report", "interview.summary", "chat prompt", "judge prompt", "report prompt",
+            "summary prompt", 1, 10, 255));
     }
 
     @Test
@@ -249,7 +264,8 @@ class InterviewJudgeServiceTest {
 
         assertThat(outcome.status()).isEqualTo(JudgeOutcome.Status.SUPERSEDED);
         assertThat(answer.getAssessmentStatus()).isEqualTo(AssessmentStatus.PENDING);
-        verify(messages).updateAssessmentIfPending(any());
+        verify(messages, never()).updateAssessmentIfPending(any());
+        verify(assessments).update(any());
     }
 
     @Test

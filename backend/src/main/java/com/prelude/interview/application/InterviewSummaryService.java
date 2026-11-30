@@ -6,8 +6,6 @@ import com.prelude.interview.application.repository.InterviewMessageRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
 import com.prelude.interview.integration.InterviewSessionStatus;
 import com.prelude.llm.api.ModelExecutionPort;
-import com.prelude.llm.api.PromptIds;
-import com.prelude.llm.api.PromptRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,7 +28,7 @@ public class InterviewSummaryService {
     private final InterviewSessionRepository interviewSessionRepository;
     private final InterviewMessageRepository interviewMessageRepository;
     private final ModelExecutionPort llmPort;
-    private final PromptRegistry promptRegistry;
+    private final InterviewContractService interviewContractService;
     @Qualifier("sseTaskExecutor")
     private final Executor sseTaskExecutor;
     private final PlatformTransactionManager transactionManager;
@@ -93,14 +91,15 @@ public class InterviewSummaryService {
             "已有摘要历史：" + (existingSummary != null ? existingSummary : "无") + "\n" +
             "新增面试记录：\n" + builder;
 
+        InterviewExecutionContract execution = interviewContractService.execution(session.getId());
         ModelExecutionPort.CompletionResult completion = llmPort.complete(
             new ModelExecutionPort.ModelExecutionRequest(
-                session.getModelExecutionSnapshotId(),
+                execution.modelExecutionSnapshotId(),
                 "summary",
-                PromptIds.SUMMARY,
+                execution.summaryPromptId(),
                 ModelExecutionPort.ResponseMode.PLAIN_TEXT,
                 List.of(
-                    new ModelExecutionPort.Message("system", promptRegistry.load(PromptIds.SUMMARY)),
+                    new ModelExecutionPort.Message("system", execution.summaryPrompt()),
                     new ModelExecutionPort.Message("user", prompt)
                 ),
                 List.of(),

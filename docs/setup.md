@@ -161,6 +161,6 @@ npm --prefix frontend run capture:surfaces
 
 语音实时链路由 `tests/demo-harness.ts` 的 `installVoiceLane` 驱动：假掉 `/api/ws` 传输、`getUserMedia`、`MediaRecorder` 与音频播放端，跑真实 `useVoiceInterview` 状态机与真实 composer。`@demo` 链路测试的截图写入 `frontend/test-results/` 作为该次运行的诊断证据。
 
-DDL 位于 `backend/src/main/resources/db/migration/`：`V20260830__establish_prelude_schema.sql` 建立 schema，其后 `V<日期>__<语义>.sql` 增量修改，`R__reference_data.sql` 幂等维护 reference data。版本文件的编辑约定见 `docs/backend/architecture.md` 的 Persistence。`docker compose down -v` 会删除全部 Compose 卷；随后重新启动基础设施可重建空库。
+DDL 位于 `backend/src/main/resources/db/migration/`：唯一的 `V20260830__establish_prelude_schema.sql` 建立完整 schema、reference data 与模拟面试数据。schema 变更整合进该 baseline，并通过重建全新开发库验证。`docker compose down -v` 会删除全部 Compose 卷；随后重新启动基础设施可重建空库。
 
 OAuth（Google/GitHub）为可选能力：在 `.env` 配置 `OAUTH_GOOGLE_CLIENT_ID`/`OAUTH_GOOGLE_CLIENT_SECRET` 与 `OAUTH_GITHUB_CLIENT_ID`/`OAUTH_GITHUB_CLIENT_SECRET` 后启用；未配置时密码登录正常启动。

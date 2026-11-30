@@ -201,7 +201,8 @@ INSERT INTO interview_message (session_id, role, content, seq_num, score, hint, 
   (@session_java_1, 'user', @a3, 8, 6, @h3, 'SCORED', '2026-09-03 10:22:00'),
   (@session_java_1, 'system', '面试已进入收尾阶段，请用总结性问题结束本场面试。', 9, NULL, NULL, NULL, '2026-09-03 10:25:00'),
   (@session_java_1, 'assistant', @q4, 10, NULL, NULL, NULL, '2026-09-03 10:26:00'),
-  (@session_java_1, 'user', @a4, 11, 6, @h4, 'SCORED', '2026-09-03 10:30:00');
+  (@session_java_1, 'user', @a4, 11, 6, @h4, 'SCORED', '2026-09-03 10:30:00'),
+  (@session_java_1, 'assistant', '感谢你的回答。本场面试到此结束，我们会结合各轮表现生成评估报告。', 12, NULL, NULL, NULL, '2026-09-03 10:31:00');
 INSERT INTO score_history (account_id, session_id, technical_score, expression_score, logic_score, created_at)
 VALUES (@demo_account_id, @session_java_1, 6, 7, 6, '2026-09-03 10:32:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
@@ -268,7 +269,8 @@ INSERT INTO interview_message (session_id, role, content, seq_num, score, hint, 
   (@session_frontend_1, 'user', @a3, 8, 8, @h3, 'SCORED', '2026-09-03 14:23:00'),
   (@session_frontend_1, 'system', '面试已进入收尾阶段，请用总结性问题结束本场面试。', 9, NULL, NULL, NULL, '2026-09-03 14:26:00'),
   (@session_frontend_1, 'assistant', @q4, 10, NULL, NULL, NULL, '2026-09-03 14:27:00'),
-  (@session_frontend_1, 'user', @a4, 11, 5, @h4, 'SCORED', '2026-09-03 14:32:00');
+  (@session_frontend_1, 'user', @a4, 11, 5, @h4, 'SCORED', '2026-09-03 14:32:00'),
+  (@session_frontend_1, 'assistant', '感谢你的回答。本场面试到此结束，我们会结合各轮表现生成评估报告。', 12, NULL, NULL, NULL, '2026-09-03 14:33:00');
 INSERT INTO score_history (account_id, session_id, technical_score, expression_score, logic_score, created_at)
 VALUES (@demo_account_id, @session_frontend_1, 8, 6, 7, '2026-09-03 14:34:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
@@ -335,7 +337,8 @@ INSERT INTO interview_message (session_id, role, content, seq_num, score, hint, 
   (@session_algorithm_1, 'user', @a3, 8, 5, @h3, 'SCORED', '2026-09-04 09:23:00'),
   (@session_algorithm_1, 'system', '面试已进入收尾阶段，请用总结性问题结束本场面试。', 9, NULL, NULL, NULL, '2026-09-04 09:26:00'),
   (@session_algorithm_1, 'assistant', @q4, 10, NULL, NULL, NULL, '2026-09-04 09:27:00'),
-  (@session_algorithm_1, 'user', @a4, 11, 6, @h4, 'SCORED', '2026-09-04 09:32:00');
+  (@session_algorithm_1, 'user', @a4, 11, 6, @h4, 'SCORED', '2026-09-04 09:32:00'),
+  (@session_algorithm_1, 'assistant', '感谢你的回答。本场面试到此结束，我们会结合各轮表现生成评估报告。', 12, NULL, NULL, NULL, '2026-09-04 09:33:00');
 INSERT INTO score_history (account_id, session_id, technical_score, expression_score, logic_score, created_at)
 VALUES (@demo_account_id, @session_algorithm_1, 6, 5, 6, '2026-09-04 09:34:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
@@ -378,3 +381,81 @@ JOIN (
 ) AS lineage ON lineage.id = reply.id
 SET reply.reply_to_message_id = lineage.answer_id
 WHERE reply.reply_to_message_id IS NULL;
+
+INSERT INTO interview_contract (
+  account_id, session_id, resume_id, position_id, target_position, jd_text,
+  model_execution_snapshot_id, model, reasoning_level, workflow_version,
+  capability_versions_json, rubric_json, context_snapshot_id, context_snapshot_json, frozen_at
+)
+SELECT
+  session.account_id, session.id, session.resume_id, session.position_id, session.target_position, session.jd_text,
+  session.model_execution_snapshot_id, snapshot.model, snapshot.reasoning_level, 'interview-chat',
+  JSON_OBJECT('modelCatalog', snapshot.capability_version, 'chatPrompt', 'interview.chat', 'judgePrompt', 'interview.judge', 'reportPrompt', 'interview.report', 'summaryPrompt', 'interview.summary'),
+  JSON_OBJECT('scoreMin', 1, 'scoreMax', 10, 'hintMaxLength', 255),
+  UUID(),
+  JSON_OBJECT(
+    'documents', JSON_MERGE_PRESERVE(
+      JSON_ARRAY(resume.raw_text),
+      IF(session.jd_text IS NULL, JSON_ARRAY(), JSON_ARRAY(session.jd_text)),
+      COALESCE((
+        SELECT JSON_ARRAYAGG(attachment.extracted_text)
+        FROM attachment
+        WHERE attachment.scope_type = 'interview'
+          AND attachment.scope_id = session.id
+          AND attachment.extracted_text IS NOT NULL
+          AND attachment.extracted_text <> ''
+      ), JSON_ARRAY())
+    ),
+    'prompts', JSON_OBJECT(
+      'chat', (SELECT system_prompt FROM position_template WHERE id = session.position_id),
+      'judge', '你是严谨的面试评分助手。只输出 JSON，score 为 1-10 整数，hint 为不超过 255 字的改进建议。',
+      'report', '你是严谨的面试评估助手。只依据已确认评分生成结构化 JSON 报告，不得为 UNSCORED 回答编造分数。',
+      'summary', '你是面试总结助手。直接输出不超过 200 字的第三人称摘要，并移除个人隐私信息。'
+    )
+  ),
+  session.created_at
+FROM interview_session session
+JOIN model_execution_snapshot snapshot ON snapshot.id = session.model_execution_snapshot_id
+JOIN resume ON resume.id = session.resume_id
+WHERE session.account_id = @demo_account_id;
+
+INSERT INTO interview_turn (
+  account_id, session_id, user_message_id, assistant_message_id, status, started_at, completed_at
+)
+SELECT
+  session.account_id, candidate.session_id, candidate.id, assistant.id,
+  CASE
+    WHEN candidate.superseded_by_message_id IS NOT NULL THEN 'SUPERSEDED'
+    WHEN assistant.id IS NOT NULL THEN 'COMPLETED'
+    ELSE 'STARTED'
+  END,
+  candidate.created_at,
+  CASE
+    WHEN candidate.superseded_by_message_id IS NOT NULL THEN candidate.created_at
+    ELSE assistant.created_at
+  END
+FROM interview_message candidate
+LEFT JOIN interview_message assistant ON assistant.reply_to_message_id = candidate.id
+JOIN interview_session session ON session.id = candidate.session_id
+WHERE candidate.role = 'user' AND session.account_id = @demo_account_id;
+
+INSERT INTO interview_assessment (
+  account_id, turn_id, user_message_id, status, score, hint, error, assessed_at
+)
+SELECT
+  turn.account_id, turn.id, candidate.id,
+  CASE
+    WHEN candidate.superseded_by_message_id IS NOT NULL THEN 'SUPERSEDED'
+    WHEN candidate.assessment_status IS NULL THEN 'PENDING'
+    ELSE candidate.assessment_status
+  END,
+  CASE WHEN candidate.superseded_by_message_id IS NOT NULL THEN NULL ELSE candidate.score END,
+  CASE WHEN candidate.superseded_by_message_id IS NOT NULL THEN NULL ELSE candidate.hint END,
+  CASE WHEN candidate.superseded_by_message_id IS NOT NULL THEN NULL ELSE candidate.assessment_error END,
+  CASE
+    WHEN candidate.superseded_by_message_id IS NOT NULL OR candidate.assessment_status IN ('SCORED', 'UNSCORED')
+      THEN COALESCE(turn.completed_at, candidate.created_at)
+    ELSE NULL
+  END
+FROM interview_turn turn
+JOIN interview_message candidate ON candidate.id = turn.user_message_id;

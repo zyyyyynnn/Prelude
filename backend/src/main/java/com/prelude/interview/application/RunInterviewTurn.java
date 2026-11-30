@@ -15,7 +15,6 @@ import com.prelude.interview.application.port.InterviewUserTurnSnapshot;
 import com.prelude.interview.application.port.InterviewTurnSink;
 import com.prelude.interview.application.port.JudgeOutcome;
 import com.prelude.llm.api.ModelExecutionPort;
-import com.prelude.llm.api.PromptIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -61,11 +60,14 @@ public class RunInterviewTurn implements InterviewTurnPort {
     private final InterviewTurnCompletion interviewTurnCompletion;
     private final InterviewJudgeService interviewJudgeService;
     private final InterviewSummaryService interviewSummaryService;
+    private final InterviewTurnService interviewTurnService;
+    private final InterviewContractService interviewContractService;
     private final StringRedisTemplate stringRedisTemplate;
 
     @Override
     public InterviewTurnResult execute(InterviewTurnCommand command, InterviewTurnSink sink) {
         InterviewSession session = sessionAccess.requireOngoing(command.sessionId(), command.accountId());
+        InterviewExecutionContract execution = interviewContractService.execution(command.sessionId());
         String content = normalizeContent(command.content());
         boolean firstRound = !hasConversationRound(command.sessionId());
         InterviewMessage insertedUserMessage = null;
@@ -95,6 +97,7 @@ public class RunInterviewTurn implements InterviewTurnPort {
                 replyLockAcquired = true;
                 replyLockRenewal = startReplyLockRenewal(replyLockKey, replyLockToken, replyLockOwned);
                 insertedUserMessage = requireOwnedUserMessage(command.sessionId(), insertedUserMessage.getId());
+                interviewTurnService.start(insertedUserMessage.getId());
                 if (insertedUserMessage.getSupersededByMessageId() != null) {
                     throw BusinessException.badRequest("原回答已被其他回答取代");
                 }
@@ -142,6 +145,7 @@ public class RunInterviewTurn implements InterviewTurnPort {
                 replyLockAcquired = true;
                 replyLockRenewal = startReplyLockRenewal(replyLockKey, replyLockToken, replyLockOwned);
                 insertedUserMessage = requireOwnedUserMessage(command.sessionId(), insertedUserMessage.getId());
+                interviewTurnService.start(insertedUserMessage.getId());
                 if (insertedUserMessage.getSupersededByMessageId() != null) {
                     throw BusinessException.badRequest("原回答已被其他回答取代");
                 }
@@ -165,7 +169,7 @@ public class RunInterviewTurn implements InterviewTurnPort {
                 sink.assistantDelta(finalReply);
             } else {
                 StringBuilder assistantReply = new StringBuilder();
-                streamAssistantReply(session, messages, imageAttachments, assistantReply, replyLockOwned, sink);
+                streamAssistantReply(execution, messages, imageAttachments, assistantReply, replyLockOwned, sink);
                 finalReply = assistantReply.toString().trim();
             }
             if (!replyLockOwned.get()) {
@@ -180,6 +184,13 @@ public class RunInterviewTurn implements InterviewTurnPort {
                 clearCachedReply(insertedUserMessage.getId());
             }
             return new InterviewTurnResult(snapshotOf(session), snapshotOf(insertedUserMessage), finalReply);
+        } catch (RuntimeException exception) {
+            if (insertedUserMessage != null && replyLockAcquired && replyLockOwned.get()) {
+                interviewTurnService.fail(
+                    insertedUserMessage.getId(),
+                    exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage());
+            }
+            throw exception;
         } finally {
             if (replyLockRenewal != null) {
                 replyLockRenewal.cancel(false);
@@ -322,7 +333,7 @@ public class RunInterviewTurn implements InterviewTurnPort {
     }
 
     private void streamAssistantReply(
-        InterviewSession session,
+        InterviewExecutionContract execution,
         List<Map<String, String>> messages,
         List<ModelExecutionPort.Attachment> attachments,
         StringBuilder assistantReply,
@@ -331,9 +342,9 @@ public class RunInterviewTurn implements InterviewTurnPort {
     ) {
         llmPort.stream(
             new ModelExecutionPort.ModelExecutionRequest(
-                session.getModelExecutionSnapshotId(),
+                execution.modelExecutionSnapshotId(),
                 "chat",
-                PromptIds.CHAT,
+                execution.chatPromptId(),
                 ModelExecutionPort.ResponseMode.PLAIN_TEXT,
                 messages.stream()
                     .map(message -> new ModelExecutionPort.Message(message.get("role"), message.get("content")))

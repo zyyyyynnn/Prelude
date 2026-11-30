@@ -241,6 +241,10 @@ class DevAcceptanceDataResetMySqlTest {
         assertThat(count("SELECT COUNT(*) FROM interview_session WHERE account_id = ? AND jd_text IS NOT NULL", demoAccountId)).isGreaterThanOrEqualTo(3);
         assertThat(count("SELECT COUNT(*) FROM interview_session WHERE account_id = ? AND jd_text IS NULL", demoAccountId)).isGreaterThanOrEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM score_history WHERE account_id = ?", demoAccountId)).isEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM interview_contract contract INNER JOIN interview_session session ON session.id = contract.session_id WHERE session.account_id = ?", demoAccountId)).isEqualTo(4);
+        assertThat(count("SELECT COUNT(*) FROM interview_turn turn INNER JOIN interview_session session ON session.id = turn.session_id WHERE session.account_id = ?", demoAccountId)).isEqualTo(13);
+        assertThat(count("SELECT COUNT(*) FROM interview_assessment assessment INNER JOIN interview_turn turn ON turn.id = assessment.turn_id INNER JOIN interview_session session ON session.id = turn.session_id WHERE session.account_id = ? AND assessment.status = 'SCORED'", demoAccountId)).isEqualTo(13);
+        assertThat(count("SELECT COUNT(*) FROM interview_turn turn LEFT JOIN interview_message reply ON reply.id = turn.assistant_message_id WHERE turn.status = 'COMPLETED' AND (reply.id IS NULL OR reply.reply_to_message_id <> turn.user_message_id)")).isZero();
         assertThat(requiredLong("SELECT MIN(LEAST(technical_score, expression_score, logic_score)) FROM score_history WHERE account_id = ?", demoAccountId)).isLessThanOrEqualTo(6);
         assertThat(requiredLong("SELECT MAX(GREATEST(technical_score, expression_score, logic_score)) FROM score_history WHERE account_id = ?", demoAccountId)).isGreaterThanOrEqualTo(8);
         assertThat(count("SELECT COUNT(DISTINCT hint) FROM interview_message message INNER JOIN interview_session session ON session.id = message.session_id WHERE session.account_id = ? AND message.role = 'user' AND message.hint IS NOT NULL", demoAccountId)).isGreaterThanOrEqualTo(12);
@@ -308,6 +312,16 @@ class DevAcceptanceDataResetMySqlTest {
             List<StageWindow> stages = stageWindows(sessionId);
             assertThat(stages).extracting(StageWindow::name)
                 .containsExactly("warmup", "technical", "deep_dive", "closing");
+            assertThat(jdbcTemplate.queryForList(
+                "SELECT boundary_seq FROM interview_stage WHERE session_id = ? ORDER BY id",
+                Integer.class,
+                sessionId
+            )).containsExactly(0, 3, 6, 9);
+            assertThat(jdbcTemplate.queryForList(
+                "SELECT awaiting_answer FROM interview_stage WHERE session_id = ? ORDER BY id",
+                Boolean.class,
+                sessionId
+            )).containsOnly(false);
             for (int index = 0; index < stages.size(); index++) {
                 StageWindow stage = stages.get(index);
                 assertThat(stage.endedAt()).isNotNull().isAfter(stage.startedAt());
@@ -335,6 +349,16 @@ class DevAcceptanceDataResetMySqlTest {
             .containsExactly("warmup", "technical");
         assertThat(ongoingStages.get(0).endedAt()).isEqualTo(ongoingStages.get(1).startedAt());
         assertThat(ongoingStages.get(1).endedAt()).isNull();
+        assertThat(jdbcTemplate.queryForList(
+            "SELECT boundary_seq FROM interview_stage WHERE session_id = ? ORDER BY id",
+            Integer.class,
+            ongoingSessionId
+        )).containsExactly(0, 3);
+        assertThat(jdbcTemplate.queryForList(
+            "SELECT awaiting_answer FROM interview_stage WHERE session_id = ? ORDER BY id",
+            Boolean.class,
+            ongoingSessionId
+        )).containsExactly(false, true);
     }
 
     private List<StageWindow> stageWindows(long sessionId) {

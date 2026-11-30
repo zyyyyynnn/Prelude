@@ -121,7 +121,11 @@ public final class SessionFixtures {
     }
 
     public static com.prelude.interview.api.port.InterviewReportPort mockReportPort() {
-        return Mockito.mock(com.prelude.interview.api.port.InterviewReportPort.class);
+        var port = Mockito.mock(com.prelude.interview.api.port.InterviewReportPort.class);
+        Mockito.when(port.findExecutionContract(Mockito.anyLong())).thenReturn(
+            new com.prelude.interview.api.port.InterviewExecutionSnapshot(
+                99L, "Backend Engineer", "interview-chat", "interview.report", "report prompt"));
+        return port;
     }
 
     public static com.prelude.interview.api.port.InterviewSessionSnapshot reportSession(

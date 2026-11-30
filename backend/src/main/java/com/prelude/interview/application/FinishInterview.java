@@ -5,7 +5,7 @@ import com.prelude.interview.domain.InterviewSession;
 import com.prelude.interview.domain.InterviewStageDefinition;
 import com.prelude.interview.integration.InterviewSessionStatus;
 import com.prelude.interview.integration.InterviewStageCatalog;
-import com.prelude.interview.application.repository.InterviewMessageRepository;
+import com.prelude.interview.application.repository.InterviewAssessmentRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
 import com.prelude.jobs.integration.JobDispatcher;
 import com.prelude.jobs.integration.BackgroundJobMessages.BackgroundJobRef;
@@ -29,7 +29,7 @@ public class FinishInterview {
 
     private final InterviewSessionAccess sessionAccess;
     private final InterviewSessionRepository interviewSessionRepository;
-    private final InterviewMessageRepository interviewMessageRepository;
+    private final InterviewAssessmentRepository interviewAssessmentRepository;
     private final JobDispatcher jobDispatcher;
     private final InterviewStageManager interviewStageManager;
 
@@ -65,7 +65,7 @@ public class FinishInterview {
         if (!CLOSING_STAGE.wireName().equals(interviewStageManager.currentStageNameForUpdate(sessionId))) {
             throw BusinessException.badRequest("仅在收尾阶段才能生成报告");
         }
-        if (interviewMessageRepository.countPendingAssessments(sessionId) > 0) {
+        if (interviewAssessmentRepository.countPendingBySession(sessionId) > 0) {
             throw BusinessException.conflict("assessment_pending", "收尾回答仍在评估中，请稍后再试");
         }
         interviewStageManager.closeCurrentStage(sessionId);

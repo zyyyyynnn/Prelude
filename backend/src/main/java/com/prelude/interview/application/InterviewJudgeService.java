@@ -9,8 +9,6 @@ import com.prelude.interview.application.port.JudgeOutcome;
 import com.prelude.interview.application.port.JudgeResult;
 import com.prelude.llm.api.ModelExecutionPort;
 import com.prelude.llm.api.LlmResponseText;
-import com.prelude.llm.api.PromptIds;
-import com.prelude.llm.api.PromptRegistry;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +30,6 @@ public class InterviewJudgeService {
 
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
-    private static final int MAX_HINT_LENGTH = 255;
     private static final Duration JUDGE_LOCK_LEASE = Duration.ofMinutes(5);
     private static final RedisScript<Long> RELEASE_LOCK = RedisScript.of(
         "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
@@ -42,7 +39,8 @@ public class InterviewJudgeService {
     private final ModelExecutionPort llmPort;
     private final ObjectMapper objectMapper;
     private final StringRedisTemplate stringRedisTemplate;
-    private final PromptRegistry promptRegistry;
+    private final InterviewContractService interviewContractService;
+    private final InterviewAssessmentWriter assessmentWriter;
 
     public JudgeOutcome judgeAndPersist(InterviewSession session, InterviewMessage userMessage) {
         if (session == null || session.getId() == null || userMessage == null) {
@@ -52,10 +50,12 @@ public class InterviewJudgeService {
             throw BusinessException.badRequest("面试消息不属于当前会话或不是候选人回答");
         }
         if (userMessage.getSupersededByMessageId() != null) {
+            assessmentWriter.sync(userMessage);
             return JudgeOutcome.superseded();
         }
         JudgeOutcome terminal = terminalOutcome(userMessage);
         if (terminal != null) {
+            assessmentWriter.sync(userMessage);
             return terminal;
         }
 
@@ -74,10 +74,12 @@ public class InterviewJudgeService {
                 throw BusinessException.badRequest("面试消息不属于当前会话或不是候选人回答");
             }
             if (current.getSupersededByMessageId() != null) {
+                assessmentWriter.sync(current);
                 return JudgeOutcome.superseded();
             }
             terminal = terminalOutcome(current);
             if (terminal != null) {
+                assessmentWriter.sync(current);
                 return terminal;
             }
             final JudgeResult result;
@@ -114,28 +116,28 @@ public class InterviewJudgeService {
         if (questionContent == null || questionContent.isBlank()) {
             throw new IllegalArgumentException("EVIDENCE_FAILURE: missing preceding interviewer question");
         }
-        String systemPrompt = promptRegistry.load(PromptIds.JUDGE);
-        String userPrompt = "面试岗位：" + session.getTargetPosition() + "\n" +
+        InterviewExecutionContract execution = interviewContractService.execution(session.getId());
+        String userPrompt = "面试岗位：" + execution.targetPosition() + "\n" +
             "面试官提出的问题：" + questionContent + "\n" +
             "候选人的回答：" + userMessage.getContent() + "\n";
 
         ModelExecutionPort.CompletionResult completion = llmPort.complete(
             new ModelExecutionPort.ModelExecutionRequest(
-                session.getModelExecutionSnapshotId(),
+                execution.modelExecutionSnapshotId(),
                 "judge",
-                PromptIds.JUDGE,
+                execution.judgePromptId(),
                 ModelExecutionPort.ResponseMode.JSON_OBJECT,
                 List.of(
-                    new ModelExecutionPort.Message("system", systemPrompt),
+                    new ModelExecutionPort.Message("system", execution.judgePrompt()),
                     new ModelExecutionPort.Message("user", userPrompt)
                 ),
                 List.of(),
                 List.of()
             ));
-        return parseJudgeOutput(completion.content());
+        return parseJudgeOutput(completion.content(), execution);
     }
 
-    private JudgeResult parseJudgeOutput(String judgeOutput) {
+    private JudgeResult parseJudgeOutput(String judgeOutput, InterviewExecutionContract execution) {
         if (judgeOutput == null || judgeOutput.isBlank()) {
             throw new IllegalArgumentException("STRUCTURE_FAILURE: judge output is empty");
         }
@@ -149,8 +151,9 @@ public class InterviewJudgeService {
                 throw new IllegalArgumentException("STRUCTURE_FAILURE: score must be an integer");
             }
             int score = new BigInteger(scoreValue.toString()).intValueExact();
-            if (score < 1 || score > 10) {
-                throw new IllegalArgumentException("STRUCTURE_FAILURE: score must be between 1 and 10");
+            if (score < execution.scoreMin() || score > execution.scoreMax()) {
+                throw new IllegalArgumentException("STRUCTURE_FAILURE: score must be between "
+                    + execution.scoreMin() + " and " + execution.scoreMax());
             }
             Object hintValue = map.get("hint");
             if (hintValue != null && !(hintValue instanceof String)) {
@@ -160,8 +163,9 @@ public class InterviewJudgeService {
             if (hint != null && hint.isBlank()) {
                 hint = null;
             }
-            if (hint != null && hint.length() > MAX_HINT_LENGTH) {
-                throw new IllegalArgumentException("STRUCTURE_FAILURE: hint exceeds " + MAX_HINT_LENGTH + " characters");
+            if (hint != null && hint.length() > execution.hintMaxLength()) {
+                throw new IllegalArgumentException("STRUCTURE_FAILURE: hint exceeds "
+                    + execution.hintMaxLength() + " characters");
             }
             return toJudgeResult(score, hint);
         } catch (IllegalArgumentException exception) {
@@ -172,28 +176,7 @@ public class InterviewJudgeService {
     }
 
     private JudgeOutcome persistAssessment(InterviewMessage userMessage, JudgeResult result, String error) {
-        InterviewMessage update = new InterviewMessage();
-        update.setId(userMessage.getId());
-        update.setScore(result == null ? null : result.score());
-        update.setHint(result == null ? null : result.hint());
-        update.setAssessmentStatus(result == null ? AssessmentStatus.UNSCORED : AssessmentStatus.SCORED);
-        update.setAssessmentError(error);
-        if (interviewMessageRepository.updateAssessmentIfPending(update) == 1) {
-            userMessage.setScore(update.getScore());
-            userMessage.setHint(update.getHint());
-            userMessage.setAssessmentStatus(update.getAssessmentStatus());
-            userMessage.setAssessmentError(update.getAssessmentError());
-            return result == null ? JudgeOutcome.unscored(error) : JudgeOutcome.completed(result);
-        }
-        InterviewMessage current = interviewMessageRepository.findById(userMessage.getId());
-        JudgeOutcome terminal = terminalOutcome(current);
-        if (terminal != null) {
-            return terminal;
-        }
-        if (current != null && current.getSupersededByMessageId() != null) {
-            return JudgeOutcome.superseded();
-        }
-        throw new IllegalStateException("Failed to persist assessment for message " + userMessage.getId());
+        return assessmentWriter.persist(userMessage, result, error);
     }
 
     private JudgeOutcome terminalOutcome(InterviewMessage message) {

@@ -10,13 +10,13 @@
 - `InterviewStageDefinition` 是阶段目录唯一真源，定义 `warmup/technical/deep_dive/closing` 的顺序与回答配额 1/2/2/1。
 - `interview_stage` 持久化 `boundary_seq` 与 `awaiting_answer`；阶段边界不再从时间戳猜测。
 - 用户消息清除待答，助手消息设置待答；手动推进在待答时拒绝，自动推进只统计边界序号后的助手回答。
-- 消息序号由会话行锁与唯一键保证；助手消息、待答状态和阶段推进在同一事务提交。
-- 回答评估使用 `PENDING/SCORED/UNSCORED`；仅 `closing` 且无 PENDING 时可领取报告生成。
-- Job attempt fence、报告与 Analytics 同事务提交；实时事件不承载状态真源。
+- 消息序号由会话行锁与唯一键保证；助手消息、Turn 完成、待答状态和阶段推进在同一事务提交。
+- `interview_turn` 与 `interview_assessment` 是回合和评估真源；评估使用 `PENDING/SCORED/UNSCORED/SUPERSEDED`，仅 `closing` 且无 PENDING 时可领取报告生成。
+- 执行只消费冻结契约，提示词正文与版本一并冻结；报告均分只取有效 SCORED Assessment，UNSCORED 不参与评分。Job attempt fence、报告与 Analytics 同事务提交；实时事件不承载状态真源。
 
 ## Consequences
 
-状态转换可由数据库行直接解释，重试与并发收尾具备确定性。阶段新增需要同时更新目录、配额、提示词、前端类型与测试。持久字段增加后必须通过 Flyway 增量迁移，不得修改已应用版本。
+状态转换可由数据库行直接解释，重试与并发收尾具备确定性。阶段新增需要同时更新目录、配额、提示词、前端类型与测试。持久字段变更整合进唯一 Flyway baseline，并通过重建全新开发库验证。
 
 ## Validation
 

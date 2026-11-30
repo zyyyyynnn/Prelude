@@ -19,6 +19,7 @@ public class InterviewMessageService {
     private final InterviewMessageRepository interviewMessageRepository;
     private final InterviewSessionRepository interviewSessionRepository;
     private final InterviewStageRepository interviewStageRepository;
+    private final InterviewTurnService interviewTurnService;
 
     @Transactional(rollbackFor = Exception.class)
     public InterviewMessage insertUserMessage(Long sessionId, String content) {
@@ -31,11 +32,13 @@ public class InterviewMessageService {
         InterviewMessage superseded = requireSupersedableAnswer(sessionId, supersedesMessageId);
         setAwaitingAnswer(sessionId, false);
         InterviewMessage inserted = append(sessionId, "user", content, AssessmentStatus.PENDING);
+        interviewTurnService.create(sessionId, inserted.getId());
         if (superseded != null && interviewMessageRepository.markSuperseded(
             superseded.getId(), inserted.getId()) != 1) {
             throw BusinessException.badRequest("原回答已被其他回答取代");
         }
         if (superseded != null) {
+            interviewTurnService.supersede(superseded.getId());
             interviewSessionRepository.updateSummary(sessionId, null);
         }
         return inserted;

@@ -5,22 +5,26 @@ import com.prelude.artifact.domain.InterviewReportDraft;
 import com.prelude.artifact.domain.StructuredInterviewReport;
 import com.prelude.artifact.domain.ScoreHistory;
 import com.prelude.artifact.domain.AccountWeakness;
+import com.prelude.interview.api.port.InterviewAssessmentSnapshot;
+import com.prelude.interview.api.port.InterviewExecutionSnapshot;
 import com.prelude.interview.api.port.InterviewMessageSnapshot;
 import com.prelude.interview.api.port.InterviewReportPort;
 import com.prelude.interview.api.port.InterviewSessionSnapshot;
 import com.prelude.interview.integration.InterviewSessionStatus;
-import com.prelude.interview.integration.InterviewStageCatalog;
 import com.prelude.interview.api.port.InterviewStageSnapshot;
 import com.prelude.artifact.domain.InterviewReportAssembler;
 import com.prelude.artifact.domain.ReportParser;
 import com.prelude.llm.api.ModelExecutionPort;
-import com.prelude.llm.api.PromptIds;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -54,48 +58,24 @@ public class GenerateInterviewReport {
                         + ", status=" + session.status());
             }
 
+            InterviewExecutionSnapshot execution = interviewReportPort.findExecutionContract(sessionId);
+            if (execution == null) {
+                throw new IllegalStateException("Interview session has no frozen execution contract: " + sessionId);
+            }
             List<InterviewMessageSnapshot> messages = InterviewMessageSnapshot.effectiveMessages(
                 interviewReportPort.listMessages(sessionId));
-            String prompt = buildFinishPrompt(session, messages);
+            List<InterviewAssessmentSnapshot> assessments = assessmentsForEffectiveMessages(
+                interviewReportPort.listAssessments(sessionId), messages);
+            List<InterviewAssessmentSnapshot> scoredAssessments = effectiveScoredAssessments(assessments);
+            String prompt = buildFinishPrompt(execution, messages, scoredAssessments, assessments);
             ModelExecutionPort.CompletionResult reportCompletion = llmPort.complete(
                 new ModelExecutionPort.ModelExecutionRequest(
-                    session.modelExecutionSnapshotId(),
+                    execution.modelExecutionSnapshotId(),
                     "report",
-                    PromptIds.REPORT,
+                    execution.reportPromptId(),
                     ModelExecutionPort.ResponseMode.JSON_OBJECT,
                     List.of(
-                        new ModelExecutionPort.Message("system", """
-                                你是严谨的面试评估助手。请只输出严格 JSON，不要输出 Markdown 代码围栏。
-                                JSON Schema（不得增加 overall、stage score、question score 或 weaknesses）：
-                                {
-                                  "summary": {
-                                    "fitAssessment": "岗位适配判断",
-                                    "actionRecommendation": "继续投递或专项训练建议",
-                                    "overallRisk": "总体风险"
-                                  },
-                                  "scores": {
-                                    "technical": 1-10 的整数,
-                                    "expression": 1-10 的整数,
-                                    "logic": 1-10 的整数
-                                  },
-                                  "stagePerformances": [{
-                                    "stageName": "%s",
-                                    "summary": "阶段总结",
-                                    "positiveSignals": ["正向信号"],
-                                    "negativeSignals": ["风险信号"],
-                                    "improvementSuggestions": ["改进建议"]
-                                  }],
-                                  "strengths": ["核心优势"],
-                                  "trainingPlan": {
-                                    "threeDay": ["3 天补强"],
-                                    "sevenDay": ["7 天专项"],
-                                    "nextInterviewFocus": ["下次模拟重点"]
-                                  },
-                                  "finalAdvice": "总结建议",
-                                  "reportMarkdown": "完整 Markdown 报告"
-                                }
-                            三个评分必须使用 1-10 整数范围。
-                            """.formatted(stageNames())),
+                        new ModelExecutionPort.Message("system", execution.reportPrompt()),
                         new ModelExecutionPort.Message("user", prompt)
                     ),
                     List.of(),
@@ -103,11 +83,11 @@ public class GenerateInterviewReport {
                 ));
 
             InterviewReportDraft reportDraft = interviewReportParser.parseDraft(reportCompletion.content());
-            ScoreHistory scoreHistory = canPersistScoreHistory(messages) ? scoreHistory(session, reportDraft) : null;
-            List<AccountWeakness> weaknesses = extractWeaknessesBestEffort(session, reportDraft.reportMarkdown());
+            ScoreHistory scoreHistory = scoredAssessments.isEmpty() ? null : scoreHistory(session, reportDraft);
+            List<AccountWeakness> weaknesses = extractWeaknessesBestEffort(session, execution, reportDraft.reportMarkdown());
             List<InterviewStageSnapshot> stages = interviewReportPort.listStages(sessionId);
             StructuredInterviewReport structuredReport = interviewReportAssembler.assemble(
-                reportDraft, stages, messages, weaknesses
+                reportDraft, stages, applyAssessmentEvidence(messages, assessments), weaknesses
             );
             String reportJson = objectMapper.writeValueAsString(structuredReport);
 
@@ -118,17 +98,15 @@ public class GenerateInterviewReport {
         }
     }
 
-    private String stageNames() {
-        return InterviewStageCatalog.STAGES.stream()
-            .map(InterviewStageCatalog.StageDescription::wireName)
-            .reduce((first, second) -> first + "|" + second)
-            .orElseThrow();
-    }
-
-    private String buildFinishPrompt(InterviewSessionSnapshot session, List<InterviewMessageSnapshot> messages) {
+    private String buildFinishPrompt(
+        InterviewExecutionSnapshot execution,
+        List<InterviewMessageSnapshot> messages,
+        List<InterviewAssessmentSnapshot> scoredAssessments,
+        List<InterviewAssessmentSnapshot> assessments
+    ) {
         StringBuilder builder = new StringBuilder();
         builder.append("请根据以下模拟面试记录生成结构化 JSON 评估结果。目标岗位：")
-            .append(session.targetPosition())
+            .append(execution.targetPosition())
             .append("""
 
                 reportMarkdown 字段中的 Markdown 报告必须包含以下固定字段：
@@ -149,16 +127,84 @@ public class GenerateInterviewReport {
                 builder.append(message.role()).append(": ").append(message.content()).append("\n");
             }
         }
+        builder.append("\n已确认的回答评分证据（仅这些评分参与均分与趋势）：\n");
+        for (InterviewAssessmentSnapshot assessment : scoredAssessments) {
+            builder.append("- messageId=").append(assessment.userMessageId())
+                .append(", status=").append(assessment.status())
+                .append(", score=").append(assessment.score());
+            if (assessment.hint() != null && !assessment.hint().isBlank()) {
+                builder.append(", hint=").append(assessment.hint());
+            }
+            builder.append("\n");
+        }
+        builder.append("\n未计入评分的回答：\n");
+        for (InterviewAssessmentSnapshot assessment : assessments) {
+            if ("SCORED".equals(assessment.status()) || "SUPERSEDED".equals(assessment.status())) {
+                continue;
+            }
+            builder.append("- messageId=").append(assessment.userMessageId())
+                .append(", status=").append(assessment.status());
+            if (assessment.error() != null && !assessment.error().isBlank()) {
+                builder.append(", error=").append(assessment.error());
+            }
+            builder.append("\n");
+        }
         return builder.toString();
     }
 
-
-    private boolean canPersistScoreHistory(List<InterviewMessageSnapshot> messages) {
-        List<InterviewMessageSnapshot> answers = messages.stream()
+    private List<InterviewAssessmentSnapshot> assessmentsForEffectiveMessages(
+        List<InterviewAssessmentSnapshot> assessments,
+        List<InterviewMessageSnapshot> messages
+    ) {
+        Set<Long> userMessageIds = messages.stream()
             .filter(message -> "user".equals(message.role()))
+            .map(InterviewMessageSnapshot::id)
+            .collect(Collectors.toSet());
+        return assessments.stream()
+            .filter(assessment -> userMessageIds.contains(assessment.userMessageId()))
             .toList();
-        return !answers.isEmpty() && answers.stream().allMatch(message ->
-            "SCORED".equals(message.assessmentStatus()) && message.score() != null);
+    }
+
+    private List<InterviewAssessmentSnapshot> effectiveScoredAssessments(
+        List<InterviewAssessmentSnapshot> assessments
+    ) {
+        return assessments.stream()
+            .filter(assessment -> "SCORED".equals(assessment.status()) && assessment.score() != null)
+            .toList();
+    }
+
+    private List<InterviewMessageSnapshot> applyAssessmentEvidence(
+        List<InterviewMessageSnapshot> messages,
+        List<InterviewAssessmentSnapshot> assessments
+    ) {
+        Map<Long, InterviewAssessmentSnapshot> byMessage = new LinkedHashMap<>();
+        for (InterviewAssessmentSnapshot assessment : assessments) {
+            byMessage.put(assessment.userMessageId(), assessment);
+        }
+        return messages.stream()
+            .map(message -> {
+                if (!"user".equals(message.role())) {
+                    return message;
+                }
+                InterviewAssessmentSnapshot assessment = byMessage.get(message.id());
+                boolean scored = assessment != null
+                    && "SCORED".equals(assessment.status()) && assessment.score() != null;
+                return new InterviewMessageSnapshot(
+                    message.id(),
+                    message.sessionId(),
+                    message.role(),
+                    message.content(),
+                    message.seqNum(),
+                    scored ? assessment.score() : null,
+                    scored ? assessment.hint() : null,
+                    assessment == null ? null : assessment.status(),
+                    assessment == null ? null : assessment.error(),
+                    message.supersededByMessageId(),
+                    message.replyToMessageId(),
+                    message.createdAt()
+                );
+            })
+            .toList();
     }
 
     private ScoreHistory scoreHistory(InterviewSessionSnapshot session, InterviewReportDraft report) {
@@ -171,21 +217,29 @@ public class GenerateInterviewReport {
         return score;
     }
 
-    private List<AccountWeakness> extractWeaknessesBestEffort(InterviewSessionSnapshot session, String report) {
+    private List<AccountWeakness> extractWeaknessesBestEffort(
+        InterviewSessionSnapshot session,
+        InterviewExecutionSnapshot execution,
+        String report
+    ) {
         try {
-            return extractWeaknesses(session, report);
+            return extractWeaknesses(session, execution, report);
         } catch (Exception exception) {
             log.warn("Failed to extract weaknesses for session {}", session.id(), exception);
             return List.of();
         }
     }
 
-    private List<AccountWeakness> extractWeaknesses(InterviewSessionSnapshot session, String report) throws Exception {
+    private List<AccountWeakness> extractWeaknesses(
+        InterviewSessionSnapshot session,
+        InterviewExecutionSnapshot execution,
+        String report
+    ) throws Exception {
         ModelExecutionPort.CompletionResult weaknessCompletion = llmPort.complete(
             new ModelExecutionPort.ModelExecutionRequest(
-                session.modelExecutionSnapshotId(),
+                execution.modelExecutionSnapshotId(),
                 "weaknesses",
-                PromptIds.REPORT,
+                execution.reportPromptId(),
                 ModelExecutionPort.ResponseMode.JSON_ARRAY,
                 List.of(
                     new ModelExecutionPort.Message("system", """

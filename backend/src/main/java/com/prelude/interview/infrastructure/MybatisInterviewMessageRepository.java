@@ -63,6 +63,12 @@ public class MybatisInterviewMessageRepository implements InterviewMessageReposi
     }
 
     @Override
+    public InterviewMessage findByIdForUpdate(Long messageId) {
+        InterviewMessageEntity entity = messageMapper.findByIdForUpdate(messageId);
+        return entity == null ? null : entity.toDomain();
+    }
+
+    @Override
     public InterviewMessage findByReplyToMessageId(Long userMessageId) {
         InterviewMessageEntity entity = messageMapper.findByReplyToMessageId(userMessageId);
         return entity == null ? null : entity.toDomain();

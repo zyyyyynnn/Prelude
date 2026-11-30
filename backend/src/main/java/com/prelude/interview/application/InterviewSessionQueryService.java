@@ -4,8 +4,12 @@ import com.prelude.assets.api.AttachmentContextPort;
 import com.prelude.interview.domain.InterviewMessage;
 import com.prelude.interview.domain.InterviewSession;
 import com.prelude.interview.domain.InterviewStage;
+import com.prelude.interview.application.repository.InterviewAssessmentRepository;
 import com.prelude.interview.application.repository.InterviewMessageRepository;
 import com.prelude.interview.application.repository.InterviewSessionRepository;
+import com.prelude.interview.application.repository.InterviewTurnRepository;
+import com.prelude.interview.domain.InterviewAssessment;
+import com.prelude.interview.domain.InterviewTurn;
 import com.prelude.llm.api.ModelExecutionPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +27,9 @@ public class InterviewSessionQueryService {
     private final InterviewSessionAccess sessionAccess;
     private final AttachmentContextPort attachmentContextPort;
     private final ModelExecutionPort llmPort;
+    private final InterviewContractService interviewContractService;
+    private final InterviewTurnRepository interviewTurnRepository;
+    private final InterviewAssessmentRepository interviewAssessmentRepository;
 
     public List<InterviewSessionSummary> listCurrentUserSessions() {
         return interviewSessionRepository.listByUser(sessionAccess.currentAccountId())
@@ -46,5 +53,44 @@ public class InterviewSessionQueryService {
             .toList();
         return interviewResponseAssembler.toMessagesResponse(
             session, stages, messages, modelConfiguration, attachments);
+    }
+
+    public InterviewDomainDetails getSessionDomain(Long sessionId) {
+        sessionAccess.requireOwned(sessionId, sessionAccess.currentAccountId());
+        return new InterviewDomainDetails(
+            sessionId,
+            interviewContractService.view(sessionId),
+            interviewTurnRepository.listBySessionId(sessionId).stream()
+                .map(this::toTurnView)
+                .toList(),
+            interviewAssessmentRepository.listBySessionId(sessionId).stream()
+                .map(this::toAssessmentView)
+                .toList()
+        );
+    }
+
+    private InterviewDomainDetails.Turn toTurnView(InterviewTurn turn) {
+        return new InterviewDomainDetails.Turn(
+            turn.getId(),
+            turn.getUserMessageId(),
+            turn.getAssistantMessageId(),
+            turn.getStatus().name(),
+            turn.getError(),
+            turn.getStartedAt(),
+            turn.getCompletedAt()
+        );
+    }
+
+    private InterviewDomainDetails.Assessment toAssessmentView(InterviewAssessment assessment) {
+        return new InterviewDomainDetails.Assessment(
+            assessment.getId(),
+            assessment.getTurnId(),
+            assessment.getUserMessageId(),
+            assessment.getStatus().name(),
+            assessment.getScore(),
+            assessment.getHint(),
+            assessment.getError(),
+            assessment.getAssessedAt()
+        );
     }
 }

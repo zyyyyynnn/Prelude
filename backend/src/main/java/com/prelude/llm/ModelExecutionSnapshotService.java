@@ -89,7 +89,8 @@ public class ModelExecutionSnapshotService {
         if (!accountId.equals(snapshot.accountId())) {
             throw BusinessException.modelSnapshotNotFound("模型执行快照不存在");
         }
-        return new FrozenModelConfiguration(snapshot.model(), snapshot.reasoningLevel());
+        return new FrozenModelConfiguration(
+            snapshot.model(), snapshot.reasoningLevel(), snapshot.capabilityVersion());
     }
 
     private void validateFrozenFallbacks(

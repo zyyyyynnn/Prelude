@@ -103,6 +103,23 @@ class InterviewSessionLifecycleMySqlTest {
     void reAnswerPreservesHistoryAndRetryDoesNotDuplicateTheReply() {
         long accountId = AccountFixtures.create(jdbcTemplate, "reply-lineage");
         long sessionId = createSession(accountId);
+        jdbcTemplate.update("""
+            INSERT INTO interview_contract (
+              account_id, session_id, resume_id, position_id, target_position, jd_text,
+              model_execution_snapshot_id, model, reasoning_level, workflow_version,
+              capability_versions_json, rubric_json, context_snapshot_id, context_snapshot_json, frozen_at
+            )
+            SELECT account_id, id, resume_id, position_id, target_position, jd_text,
+              model_execution_snapshot_id, 'test-model', 'AUTO', 'interview-chat',
+              JSON_OBJECT('chatPrompt', 'interview.chat', 'judgePrompt', 'interview.judge',
+                'reportPrompt', 'interview.report', 'summaryPrompt', 'interview.summary'),
+              JSON_OBJECT('scoreMin', 1, 'scoreMax', 10, 'hintMaxLength', 255),
+              UUID(),
+              JSON_OBJECT('documents', JSON_ARRAY(), 'prompts', JSON_OBJECT(
+                'chat', 'chat prompt', 'judge', 'judge prompt', 'report', 'report prompt', 'summary', 'summary prompt')),
+              created_at
+            FROM interview_session WHERE id = ?
+            """, sessionId);
         insert("INSERT INTO interview_stage (session_id, stage_name, boundary_seq) VALUES (?, 'warmup', -1)", sessionId);
         InterviewMessage original = interviewMessageService.insertUserMessage(sessionId, "original answer");
         interviewTurnCompletion.complete(sessionId, original.getId(), "first reply");
@@ -172,9 +189,7 @@ class InterviewSessionLifecycleMySqlTest {
         long accountId = AccountFixtures.create(jdbcTemplate, "finish-assessment");
         long sessionId = createSession(accountId);
         insert("INSERT INTO interview_stage (session_id, stage_name, boundary_seq) VALUES (?, 'closing', -1)", sessionId);
-        long messageId = insert(
-            "INSERT INTO interview_message (session_id, role, content, seq_num, assessment_status) VALUES (?, 'user', ?, 0, 'PENDING')",
-            sessionId, "closing answer");
+        long messageId = interviewMessageService.insertUserMessage(sessionId, "closing answer").getId();
         AccountFixtures.authenticate(accountId);
 
         assertThatThrownBy(() -> finishInterview.execute(sessionId))
@@ -189,6 +204,9 @@ class InterviewSessionLifecycleMySqlTest {
 
         jdbcTemplate.update(
             "UPDATE interview_message SET assessment_status = 'SCORED', score = 8 WHERE id = ?", messageId);
+        jdbcTemplate.update(
+            "UPDATE interview_assessment SET status = 'SCORED', score = 8, assessed_at = CURRENT_TIMESTAMP WHERE user_message_id = ?",
+            messageId);
         FinishInterviewResult result = finishInterview.execute(sessionId);
 
         assertThat(result.status()).isEqualTo("generating");
