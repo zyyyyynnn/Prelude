@@ -41,10 +41,6 @@ public class ThreadPoolConfig {
         return new SessionKeyedSerialExecutor(executor);
     }
 
-    /**
-     * Two "stop" frames from the same interview must not run their turns concurrently: they would
-     * interleave message sequence numbers, stage advance and judging. Different interviews stay parallel.
-     */
     @Bean("voiceTurnExecutor")
     public SessionKeyedSerialExecutor voiceTurnExecutor(
         @Value("${prelude.voice.turn-pool-size:4}") int poolSize
@@ -59,10 +55,6 @@ public class ThreadPoolConfig {
         return new SessionKeyedSerialExecutor(executor);
     }
 
-    /**
-     * Keeps an open interview stream alive while a turn is in flight. Without it the emitter
-     * hits its timeout during a long model call and the client silently loses the answer.
-     */
     @Bean("sseHeartbeatExecutor")
     public ScheduledExecutorService sseHeartbeatExecutor() {
         return Executors.newSingleThreadScheduledExecutor(runnable -> {

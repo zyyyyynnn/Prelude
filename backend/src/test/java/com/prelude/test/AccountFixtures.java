@@ -55,9 +55,6 @@ public final class AccountFixtures {
                 principal, null, List.of()));
     }
 
-    /* Spring Security's own test listener is not on this classpath, so nothing clears the
-       thread-local context the way a real request does. Without this the account a test
-       authenticated stays "logged in" for whatever method the same thread runs next. */
     public static void clearAuthentication() {
         SecurityContextHolder.clearContext();
     }

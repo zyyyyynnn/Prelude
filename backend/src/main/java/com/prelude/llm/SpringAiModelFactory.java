@@ -27,12 +27,6 @@ import java.net.URI;
 import java.time.Duration;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Builds Spring AI ChatModel instances per immutable execution snapshot.
- * Provider/SDK retries are zero; ModelExecutionService is the sole retry
- * owner. Custom protocol execution uses Prelude's guarded DNS and redirect
- * policy; only the protocol gap missing from Spring AI receives a narrow adapter.
- */
 @Component
 public class SpringAiModelFactory {
 

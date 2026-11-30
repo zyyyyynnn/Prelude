@@ -17,13 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * The single publication entry for formal results. Version numbers come from
- * the database unique constraint; concurrent publishers retry deterministically.
- *
- * <p>This is a reserved module implementation: the public contract and persistence
- * schema are retained, but no production consumer currently invokes it.</p>
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -49,7 +42,7 @@ class ArtifactPublishService implements ArtifactCommandApi, ArtifactQueryApi {
 
     @Override
     public ArtifactRef findOwnedArtifact(Long accountId, String kind) {
-        Artifact artifact = artifacts.find(accountId, kind);
+        Artifact artifact = artifacts.find(accountId, kind).orElse(null);
         return artifact == null ? null : new ArtifactRef(artifact.getId(), artifact.getKind());
     }
 
@@ -65,7 +58,7 @@ class ArtifactPublishService implements ArtifactCommandApi, ArtifactQueryApi {
     }
 
     private Artifact requireOrCreateArtifact(Long accountId, String kind) {
-        Artifact artifact = artifacts.find(accountId, kind);
+        Artifact artifact = artifacts.find(accountId, kind).orElse(null);
         if (artifact != null) {
             return artifact;
         }
@@ -76,20 +69,18 @@ class ArtifactPublishService implements ArtifactCommandApi, ArtifactQueryApi {
             artifacts.add(created);
             return created;
         } catch (DuplicateKeyException duplicate) {
-            return artifacts.find(accountId, kind);
+            return artifacts.find(accountId, kind)
+                .orElseThrow(() -> new IllegalStateException("Artifact disappeared after duplicate-key race"));
         }
     }
 
     private ArtifactVersion insertNextVersion(Long artifactId, PublishVersionCommand command) {
         for (int attempt = 0; attempt < MAX_VERSION_ASSIGNMENT_ATTEMPTS; attempt++) {
-            ArtifactVersion version = new ArtifactVersion();
-            version.setArtifactId(artifactId);
-            version.setVersionNumber(artifacts.highestVersionNumber(artifactId) + 1);
-            version.setAssetId(command.assetId());
-            version.setProvenanceJson(command.provenanceJson());
+            ArtifactVersion version = new ArtifactVersion(
+                null, artifactId, artifacts.highestVersionNumber(artifactId) + 1,
+                command.assetId(), command.provenanceJson(), null);
             try {
-                artifacts.addVersion(version);
-                return version;
+                return artifacts.addVersion(version);
             } catch (DuplicateKeyException duplicate) {
                 log.info("Concurrent version creation for artifact {}; retrying", artifactId);
             }

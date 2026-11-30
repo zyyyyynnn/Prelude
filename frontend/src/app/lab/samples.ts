@@ -5,11 +5,6 @@ import type { Position } from '@/features/position'
 import type { ResumeItem } from '@/features/resume'
 import type { StructuredInterviewReport } from '@/features/report'
 
-/* Gallery fixtures. Every string names the role it fills — the data a component is handed,
-   and the copy the gallery supplies through a prop — so a screenshot shows where content
-   lands without pretending to be a real candidate, a real company or a real feature. Words
-   a product component welds into itself are not sample data and stay as they are. */
-
 const resumeSample: ResumeItem = {
   id: 1,
   fileName: '示例文件一.pdf',
@@ -27,20 +22,15 @@ const resumeInUseSample: ResumeItem = {
 export const sampleResumes: ResumeItem[] = [resumeSample, resumeInUseSample]
 
 const positionSample: Position = { id: 1, name: '示例条目一', editable: true }
-/** Carries no `editable`, so the row shows the read-only variant with no edit action. */
 const builtinPositionSample: Position = { id: 2, name: '示例条目二' }
 
 export const samplePositions: Position[] = [positionSample, builtinPositionSample]
 
-/** The names the composer rows pin into their context chips, so a label is written once. */
 export const sampleContextNames = {
   resumeName: resumeSample.fileName,
   positionName: positionSample.name,
 }
 
-/* The gallery has no backend behind it. These are the only stand-ins its composers get:
-   an upload reports itself unavailable, which the setup composer already handles as a
-   failed upload, and a delete settles without touching anything. */
 export function rejectUpload(): Promise<AttachmentItem> {
   return Promise.reject(new Error('实验台不上传文件'))
 }
@@ -74,14 +64,11 @@ export const sampleModelProviders: InterviewModelProvider[] = [
     models: [
       sampleModelConfig.capability,
       { model: '示例模型二' },
-      /** `reasoning: false` — the model menu hides its thinking submenu for this entry. */
       { model: '示例模型三', reasoning: false },
     ],
   },
 ]
 
-/** The report is a document specimen, so its section titles come from here too: the
- *  product renders `reportCopy`, the gallery passes this over it. */
 export const sampleReportCopy: ReportCopy = {
   eyebrow: '样张引导',
   title: '样张标题',
@@ -129,8 +116,6 @@ export const sampleReportCopy: ReportCopy = {
   noScore: '空值示例文本',
 }
 
-/** Prose length varies on purpose — that is what shows wrapping and measure. The sentences
- *  never explain what the reviewer is supposed to be looking at. */
 export const sampleReport: StructuredInterviewReport = {
   summary: {
     fitAssessment: '示例文本一，长度用来检查首屏段落在阅读宽度下的换行。示例文本二。示例文本三。',
@@ -191,8 +176,6 @@ export const sampleReport: StructuredInterviewReport = {
     },
   ],
   strengths: ['示例文本一', '示例文本二'],
-  /** Left empty on purpose: the report then renders the second trait's empty state, so the
-   *  gallery does not need a second panel to show the same component twice. */
   weaknesses: [],
   trainingPlan: {
     threeDay: ['示例文本一', '示例文本二'],

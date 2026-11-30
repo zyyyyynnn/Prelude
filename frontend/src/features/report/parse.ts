@@ -76,7 +76,6 @@ function questionReviews(value: unknown): StructuredQuestionReview[] {
   })
 }
 
-// Incomplete core structure falls back to plain text — never invent scores.
 export function parseInterviewReport(source: string): ParsedInterviewReport {
   const raw = source?.trim() || ''
   if (!raw.startsWith('{')) return { kind: 'plain', text: raw }

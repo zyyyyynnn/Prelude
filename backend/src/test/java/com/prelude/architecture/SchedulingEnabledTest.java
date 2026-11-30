@@ -7,11 +7,6 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * A {@code @Scheduled} method on a bean is inert without the scheduling processor, and the
- * beans still construct — so the recovery passes can be dead while every test that calls them
- * directly stays green. This pins the switch that makes them live.
- */
 class SchedulingEnabledTest {
 
     @Test

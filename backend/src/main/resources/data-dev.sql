@@ -1,5 +1,3 @@
--- Deterministic development acceptance data.
--- Every dev startup restores only the demo account and preserves other local accounts.
 
 INSERT INTO user_account (
   username, password_hash, email, avatar_url, theme_preference, revision, last_operation_id
@@ -140,7 +138,6 @@ SET @snapshot_frontend_1 = (SELECT id FROM model_execution_snapshot WHERE accoun
 SET @snapshot_algorithm_1 = (SELECT id FROM model_execution_snapshot WHERE account_id = @demo_account_id AND created_at = '2026-09-04 09:00:00');
 SET @snapshot_algorithm_ongoing = (SELECT id FROM model_execution_snapshot WHERE account_id = @demo_account_id AND created_at = '2026-09-05 09:00:00');
 
--- Java 后端：订单幂等与故障恢复。
 SET @q1 = '请先介绍你在订单履约服务中负责的范围，以及你如何判断改造是否有效。';
 SET @a1 = '我负责下单后的履约接口和异步任务。改造前先记录接口 P95、P99 和失败率，完成索引与批量查询调整后，核心接口 P99 从 480ms 降到 210ms，错误率保持在千分之一以内。';
 SET @h1 = '结果和个人职责都清楚，可以再说明数据采集周期。';
@@ -208,7 +205,6 @@ VALUES (@demo_account_id, @session_java_1, 6, 7, 6, '2026-09-03 10:32:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
 VALUES (@demo_account_id, @session_java_1, '故障恢复量化', '尚未定义最长恢复时间和积压告警阈值。', '2026-09-03 10:33:00');
 
--- 前端：复杂表单、性能与可访问性。
 SET @q1 = '请介绍你在运营工作台中承担的主要工作，以及这次改造解决了什么问题。';
 SET @a1 = '我负责表单框架和数据请求层。原来各页面自己处理保存、错误和加载状态，我把这些状态收敛到统一组件和请求 hooks，减少重复代码，也让失败提示和重试入口保持一致。';
 SET @h1 = '职责和问题背景完整，可以补充上线后的缺陷变化。';
@@ -276,7 +272,6 @@ VALUES (@demo_account_id, @session_frontend_1, 8, 6, 7, '2026-09-03 14:34:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
 VALUES (@demo_account_id, @session_frontend_1, '可访问性验证', '尚未建立自动化扫描和读屏回归清单。', '2026-09-03 14:35:00');
 
--- 算法：召回评估与线上归因。
 SET @q1 = '请介绍你维护的推荐链路规模，以及你在召回优化中负责的部分。';
 SET @a1 = '链路每天处理约 5000 万条行为日志，我负责一条向量召回和部分离线评估。主要改动是清理训练样本时间窗并调整负样本抽样，候选集召回率从 82% 提升到 86%。';
 SET @h1 = '规模、职责和结果清楚，可以说明指标口径。';
@@ -344,7 +339,6 @@ VALUES (@demo_account_id, @session_algorithm_1, 6, 5, 6, '2026-09-04 09:34:00');
 INSERT INTO account_weakness (account_id, session_id, category, description, created_at)
 VALUES (@demo_account_id, @session_algorithm_1, '线上实验归因', '已有实验缺少分层结果和置信区间。', '2026-09-04 09:35:00');
 
--- 当前进行中的算法面试。
 INSERT INTO interview_session (
   account_id, resume_id, position_id, target_position, model_execution_snapshot_id,
   status, summary, summary_report, jd_text, created_at

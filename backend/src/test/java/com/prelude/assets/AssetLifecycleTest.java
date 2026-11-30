@@ -7,6 +7,7 @@ import com.prelude.test.AccountFixtures;
 import com.prelude.test.AssetFixtures;
 import com.prelude.test.ExceptionFixtures;
 import com.prelude.test.SessionFixtures;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -31,7 +32,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class AssetLifecycleTest {
 
-    @SuppressWarnings("resource")
     private static final GenericContainer<?> VERSITYGW = new GenericContainer<>("versity/versitygw:v1.7.0")
         .withEnv("ROOT_ACCESS_KEY", "prelude-local-key")
         .withEnv("ROOT_SECRET_KEY", "prelude-local-secret")
@@ -53,6 +53,11 @@ class AssetLifecycleTest {
         String endpoint = "http://" + VERSITYGW.getHost() + ":" + VERSITYGW.getMappedPort(7070);
         registry.add("prelude.storage.s3.endpoint", () -> endpoint);
         registry.add("prelude.storage.s3.public-endpoint", () -> endpoint);
+    }
+
+    @AfterAll
+    static void stopVersityGw() {
+        VERSITYGW.stop();
     }
 
     @Autowired

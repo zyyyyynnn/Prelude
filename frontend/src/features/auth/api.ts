@@ -25,10 +25,6 @@ export type CurrentUserCheck =
   | { status: 'authenticated'; user: CurrentUser }
   | { status: 'anonymous' | 'unavailable' }
 
-/**
- * Bootstrap session check. A 401 here is an anonymous visitor, not an expired
- * session, so it must not trigger the global unauthorized handling.
- */
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<CurrentUserCheck> {
   try {
     const token = csrfToken()

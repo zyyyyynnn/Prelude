@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** Row shape of {@code interview_stage}; keeps the table mapping out of the domain model. */
 @Data
 @TableName("interview_stage")
 public class InterviewStageEntity {

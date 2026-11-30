@@ -162,11 +162,11 @@ class InterviewTurnCompletionTest {
 
         @Override
         public InterviewMessage findLatest(Long sessionId) {
-            return findLatestForAppend(sessionId);
+            return findLatestForUpdate(sessionId);
         }
 
         @Override
-        public InterviewMessage findLatestForAppend(Long sessionId) {
+        public InterviewMessage findLatestForUpdate(Long sessionId) {
             return jdbc.query("SELECT * FROM interview_message WHERE session_id = ? ORDER BY seq_num DESC LIMIT 1",
                 (rs, rowNum) -> map(rs), sessionId).stream().findFirst().orElse(null);
         }

@@ -7,10 +7,6 @@ import java.io.Serializable;
 import java.util.Collection;
 import java.util.Map;
 
-/**
- * OAuth2User wrapper that carries the access token of the login exchange so the
- * verified-email resolver can query provider endpoints authoritatively.
- */
 public record ProviderIdentityUser(OAuth2User delegate, OAuth2AccessToken accessToken) implements OAuth2User, Serializable {
 
     @Override

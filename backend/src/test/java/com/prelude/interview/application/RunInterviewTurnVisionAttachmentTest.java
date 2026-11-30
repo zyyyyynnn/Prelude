@@ -36,10 +36,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.mockito.ArgumentCaptor;
 
-/**
- * The first auto-start turn carries only image attachments into the model call;
- * non-image context stays in the prompt and never becomes multimodal input.
- */
 class RunInterviewTurnVisionAttachmentTest {
 
     private final InterviewSessionAccess sessionAccess = mock(InterviewSessionAccess.class);

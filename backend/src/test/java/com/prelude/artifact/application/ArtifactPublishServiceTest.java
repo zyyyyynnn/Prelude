@@ -19,9 +19,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Artifact publication: versioned, immutable, account-owned, asset-validated.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest
 class ArtifactPublishServiceTest {

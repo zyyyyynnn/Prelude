@@ -15,10 +15,6 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Writes Spring Security authentication, authorization and CSRF failures
- * using the same ProblemDetail JSON contract as the application error handler.
- */
 public class SecurityProblemWriter implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();

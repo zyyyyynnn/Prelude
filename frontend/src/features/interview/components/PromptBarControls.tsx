@@ -147,8 +147,6 @@ export function InterviewContextMenu({
   )
 }
 
-/** The composer's context row once an interview is running: the locked context control
- *  plus the model and JD facts frozen at the moment it started. */
 export function InterviewContextFacts({
   modelName,
   jdMatched,

@@ -15,11 +15,6 @@ import java.time.Duration;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
-/**
- * Bounded retry owner for synchronous LLM transport calls. Provider SDK
- * retries are disabled; streaming keeps its first-visible-delta rule in
- * ModelExecutionService while sharing this failure classification.
- */
 @Component
 public class LlmTransportRetry {
 

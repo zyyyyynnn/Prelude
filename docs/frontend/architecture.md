@@ -42,7 +42,7 @@ frontend/src/
 | `interview` | 开面配置、会话、文字流、语音编排与报告入口                                                                                               |
 | `report`    | 报告解析、展示与 PDF 打印导出                                                                                                            |
 | `analytics` | 面试趋势、能力分数与薄弱点；目录名与组件 `AnalyticsPage`、路由 `/analytics`、接口 `/api/analytics/*` 与后端 `AnalyticsQueryService` 一致 |
-| `settings`  | 跨模块管理壳、主题与模型配置界面；简历数据归 `resume`、岗位数据归 `position`、账户资料归 `profile`                |
+| `settings`  | 跨模块管理壳、主题与模型配置界面；provider protocol 只定义 endpoint 约定与占位符，模型 ID 与能力由后端提供；简历数据归 `resume`、岗位数据归 `position`、账户资料归 `profile`                |
 | `profile`   | 资料读写、密码修改、头像上传与解码                                                                                      |
 
 ## 状态所有权
@@ -80,6 +80,8 @@ frontend/src/
 | Prompt Bar          | 采用 [Beautiful UI](https://www.beautifului.dev/) 组合模式；来源记录在 `frontend/beautiful-ui.sources.json`；负责附件、简历、岗位、JD 与模型选择，管理动作进入设置弹窗 |
 | 样式归属            | `shared/styles/index.css` 注册的 chrome 只能有一个 markup owner；产品界面与组件实验台调用同一实现                                                                      |
 | Feature 样式        | feature 目录不含 CSS 文件；`app/styles.css` 装配 Tailwind、扫描范围与共享样式                                                                                          |
+
+图表 token 与几何归 `analytics`：canvas 无法直接读取 CSS 变量，`chart-tokens` 从 computed style 提取字面值，`chart-geometry` 只服务图表自身标签与框架。`useChart` 挂载时创建一次 ECharts 实例，依赖变化只调用 `setOption`，卸载时 `dispose`，避免重建 canvas 造成闪烁。
 
 被多个 feature 复用的通用表面归 `shared/ui`：
 

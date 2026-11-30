@@ -12,10 +12,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Protocol-specific catalog HTTP for custom endpoints. Keeps OkHttp out of
- * the profile configuration service.
- */
 @Component
 @RequiredArgsConstructor
 class CustomModelCatalogClient {

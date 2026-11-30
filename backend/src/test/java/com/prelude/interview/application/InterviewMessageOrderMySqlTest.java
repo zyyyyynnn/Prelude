@@ -23,12 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Message numbering against real MySQL.
- *
- * <p>Numbers used to be allocated under a lock that lived inside one JVM, which left the
- * database free to store the same number twice for one session. Both halves of the replacement
- * are asserted here: the unique key refuses the collision, and the service answers that refusal
- * by allocating again, so a set of concurrent appends ends up contiguous and unduplicated.
+ * Message numbering against real MySQL: the session row lock and current read serialize
+ * allocation, while the unique key remains a collision backstop.
  */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
@@ -85,10 +81,6 @@ class InterviewMessageOrderMySqlTest {
         assertThat(seqNums(sessionId)).containsExactly(0, 1, 2, 3, 4, 5);
     }
 
-    /* The shape a real turn has: a transaction that looked at the session before it appended,
-       with another writer committing in between. MySQL's default isolation freezes such a
-       transaction's plain reads at that first one, so numbering from a plain read would allocate
-       a number already taken; the locking read behind `insertUserMessage` is what stops it. */
     @Test
     void anAppendInsideAnOpenTransactionNumbersPastWhatAnotherTransactionCommitted() {
         long sessionId = sessionWithStage("message-order-snapshot");

@@ -15,10 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Verifies that request-level failures keep their own protocol status instead of
- * collapsing into the catch-all handler.
- */
 class GlobalExceptionHandlerContractTest {
 
     private final PositionService positionService = org.mockito.Mockito.mock(PositionService.class);

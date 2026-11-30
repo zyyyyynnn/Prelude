@@ -1,12 +1,5 @@
 package com.prelude.voice.application;
 
-/**
- * Callback surface for the voice turn processing pipeline.
- *
- * The WebSocket handler supplies an implementation that maps each event back
- * onto the existing JSON wire protocol. The turn service stays decoupled from
- * Spring's WebSocketSession.
- */
 public interface VoiceTurnEventSink {
 
     void status(String status);

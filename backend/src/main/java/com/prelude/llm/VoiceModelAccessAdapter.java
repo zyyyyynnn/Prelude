@@ -4,11 +4,6 @@ import com.prelude.llm.api.VoiceModelAccessPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Resolves the deployment-owned OpenAI voice transport. Chat protocol BYOK
- * credentials are not reused for realtime voice because the three custom
- * chat protocols do not establish a realtime-voice contract.
- */
 @Service
 public class VoiceModelAccessAdapter implements VoiceModelAccessPort {
 

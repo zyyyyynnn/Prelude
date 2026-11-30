@@ -10,14 +10,6 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Resolves the provider-verified email of a GitHub OAuth identity: GitHub
- * exposes explicit verification status only through its emails endpoint, which
- * is called with the access token of the current exchange. Google identities
- * are OIDC and resolve their verified claim from the validated ID token
- * directly. Identities without a verified email resolve to null and never
- * trigger account discovery.
- */
 @Component
 public class OAuthVerifiedEmailResolver {
 

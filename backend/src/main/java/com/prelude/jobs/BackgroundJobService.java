@@ -33,15 +33,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Durable background job execution: atomic claims, attempt records, bounded
- * retry, duplicate absorption by operationKey, cancellation races and stale
- * RUNNING recovery. Retry ownership lives here exclusively — domain handlers
- * never loop-retry. Dispatch events are Spring Modulith application events:
- * the publication persists in the requesting transaction and externalizes to
- * RabbitMQ after commit; recovery resubmission goes through the same event
- * path, never a direct RabbitTemplate.
- */
 @Slf4j
 @Service
 public class BackgroundJobService implements JobDispatcher, JobWorker, JobQuery {
@@ -83,7 +74,6 @@ public class BackgroundJobService implements JobDispatcher, JobWorker, JobQuery 
     public BackgroundJobRef request(BackgroundJobRequest request) {
         Optional<JobRow> existing = jobStore.findByOperationKey(request.operationKey());
         if (existing.isPresent()) {
-            // Duplicate request: same logical job, no duplicate work.
             return new BackgroundJobRef(existing.get().jobId(), existing.get().status());
         }
         JobRow job;
@@ -198,7 +188,6 @@ public class BackgroundJobService implements JobDispatcher, JobWorker, JobQuery 
 
     private JobRow requireOwned(String jobId, Long accountId) {
         JobRow job = requireJob(jobId);
-        // Cross-account access is not-found equivalent.
         if (job.accountId() == null || !job.accountId().equals(accountId)) {
             throw BusinessException.notFound("任务不存在");
         }

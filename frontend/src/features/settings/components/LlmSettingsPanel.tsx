@@ -50,7 +50,6 @@ export function LlmSettingsPanel({ providerKey }: { providerKey?: string }) {
   )
 }
 
-/** The whole form is one hook's state: it only decides how that state is laid out. */
 function LlmSettingsForm({
   accountId,
   config,

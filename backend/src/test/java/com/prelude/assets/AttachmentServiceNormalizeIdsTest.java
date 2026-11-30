@@ -10,12 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * normalizeIds guards every public entry point (requireOwned / bind run it
- * first), so a malformed id list must fail with a message naming the real
- * cause: duplicates/nulls are not a count problem, and an over-long list is
- * not a file-name problem.
- */
 class AttachmentServiceNormalizeIdsTest {
 
     private AttachmentService attachmentService;

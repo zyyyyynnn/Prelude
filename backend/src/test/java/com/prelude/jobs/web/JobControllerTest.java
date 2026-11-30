@@ -57,8 +57,6 @@ class JobControllerTest {
         verify(jobDispatcher).cancel("job-7", 9L);
     }
 
-    /* A job owned by somebody else answers 404 rather than 403, so polling job ids cannot
-       probe which accounts exist. The controller must not soften that. */
     @Test
     void aForeignJobAnswersNotFoundRatherThanForbidden() throws Exception {
         when(currentAccount.requireId()).thenReturn(9L);

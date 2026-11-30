@@ -3,10 +3,6 @@ package com.prelude.llm;
 import com.prelude.BusinessException;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Typed execution parameters frozen into every model snapshot. The persisted
- * representation is JSON, but execution never consumes an arbitrary map.
- */
 public record ModelExecutionParameters(int maxOutputTokens) {
 
     public static final int DEFAULT_MAX_OUTPUT_TOKENS = 4096;

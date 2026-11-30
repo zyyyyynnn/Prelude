@@ -19,9 +19,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * S3 adapter contract verified against VersityGW, the local/CI S3-compatible endpoint.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_S3_SMOKE", matches = "true")
 class VersityGwObjectStorageContractTest {
 

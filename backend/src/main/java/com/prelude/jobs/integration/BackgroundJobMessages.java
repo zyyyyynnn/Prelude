@@ -1,6 +1,5 @@
 package com.prelude.jobs.integration;
 
-/** Shared commands, outcomes and projections for the background job ports. */
 public interface BackgroundJobMessages {
 
     record BackgroundJobRequest(

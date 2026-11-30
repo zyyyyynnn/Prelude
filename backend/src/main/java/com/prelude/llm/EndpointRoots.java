@@ -4,10 +4,6 @@ import com.prelude.BusinessException;
 
 import java.net.URI;
 
-/**
- * Canonical endpoint-root helpers shared by profile configuration, voice
- * access, and model construction.
- */
 final class EndpointRoots {
 
     private EndpointRoots() {

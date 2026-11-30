@@ -108,8 +108,6 @@ class OAuthLoginServiceTest {
 
     @Test
     void anOAuthOnlyAccountReauthenticatesThroughItsExistingBoundProvider() {
-        // A pending GitHub binding for a verified email owned by a Google-bound,
-        // password-less account: logging in through Google completes the binding.
         PendingOAuthBinding pending = new PendingOAuthBinding("github", "subject-gh", "owner@example.com");
         session.setAttribute(OAuthLoginService.PENDING_ATTRIBUTE, pending);
         when(bindings.findByProviderAndSubject("google", "subject-goog")).thenReturn(binding("google", "subject-goog", 5L));
@@ -125,7 +123,6 @@ class OAuthLoginServiceTest {
         assertThat(created.getValue().getProviderSubject()).isEqualTo("subject-gh");
         assertThat(created.getValue().getAccountId()).isEqualTo(5L);
         verify(accounts, never()).add(any());
-        // One-shot: the pending intent is consumed with its completion.
         assertThat(session.getAttribute(OAuthLoginService.PENDING_ATTRIBUTE)).isNull();
     }
 
@@ -142,7 +139,7 @@ class OAuthLoginServiceTest {
             oauthLoginService.resolveLogin("google", "subject-goog", null, SessionFixtures.sessionAccess(session)),
             "oauth_binding_conflict");
 
-        // The dead intent is cleared, but the failed binding was never created.
+        // The dead intent is cleared and the binding add is attempted before the conflict surfaces.
         assertThat(session.getAttribute(OAuthLoginService.PENDING_ATTRIBUTE)).isNull();
         ArgumentCaptor<OAuthBinding> attempted = ArgumentCaptor.forClass(OAuthBinding.class);
         verify(bindings).add(attempted.capture());

@@ -13,12 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Report-domain reaction to durable job terminal state. Job state remains the
- * execution truth; this listener converges report session state after commit,
- * while realtime delivery is notification-only and never changes the durable
- * outcome.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor

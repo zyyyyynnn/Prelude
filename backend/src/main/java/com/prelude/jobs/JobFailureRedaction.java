@@ -2,10 +2,6 @@ package com.prelude.jobs;
 
 import java.util.regex.Pattern;
 
-/**
- * Redacts credentials and control characters from job failure summaries
- * before they are persisted or published.
- */
 final class JobFailureRedaction {
 
     private static final int MAX_SUMMARY_LENGTH = 1024;

@@ -2,7 +2,6 @@ import { OptionCard } from '@/shared/ui'
 import { cn } from '@/shared/lib/cn'
 import type { ThemePreference } from '../types'
 
-/** The two-tone preview of a theme option: the dark half sits where that theme's surface is. */
 export function ThemePreview({ tone }: { tone: ThemePreference }) {
   return (
     <span className="grid h-(--ui-height-control) grid-cols-2 gap-xs">

@@ -8,7 +8,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-/** Adapts the stage port to the row table, so the port never carries the row type. */
 @Repository
 @RequiredArgsConstructor
 public class MybatisInterviewStageRepository implements InterviewStageRepository {

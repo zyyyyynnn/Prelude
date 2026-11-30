@@ -22,9 +22,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Session authentication contract against real MySQL, Redis and Argon2id.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_IDENTITY_SMOKE", matches = "true")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,7 +54,6 @@ class IdentitySessionContractTest {
             .andReturn();
         Cookie firstSession = sessionCookie(login);
 
-        // A second login inside the same session rotates the session id (fixation protection).
         MvcResult rotation = mockMvc.perform(post("/api/auth/login")
                 .with(requestBody("""
                     {"username":"%s","password":"correct-horse"}
@@ -162,9 +158,9 @@ class IdentitySessionContractTest {
                     {"username":"%s","expectedRevision":%d,"operationId":"%s"}
                     """.formatted(username + "-y", revision, operationId)))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.username").value(username + "-x"))
             .andExpect(jsonPath("$.data.revision").value(nextRevision));
 
-        // Stale revision conflicts deterministically.
         mockMvc.perform(put("/api/user/profile")
                 .cookie(auth)
                 .header("X-XSRF-TOKEN", csrfToken)
@@ -202,7 +198,6 @@ class IdentitySessionContractTest {
             .andExpect(status().isUnauthorized());
     }
 
-    /** Registration is an unsafe request, so it exercises the real CSRF bootstrap contract. */
     private Cookie registerAccount(String username) throws Exception {
         Cookie csrf = csrfCookie(mockMvc.perform(get("/api/health")).andReturn());
         mockMvc.perform(post("/api/auth/register")

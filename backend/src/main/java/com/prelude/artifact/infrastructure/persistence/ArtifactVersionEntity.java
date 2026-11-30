@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** Row shape of {@code artifact_version}; keeps the table mapping out of the domain model. */
 @Data
 @TableName("artifact_version")
 public class ArtifactVersionEntity {
@@ -30,13 +29,6 @@ public class ArtifactVersionEntity {
     }
 
     public ArtifactVersion toDomain() {
-        ArtifactVersion version = new ArtifactVersion();
-        version.setId(id);
-        version.setArtifactId(artifactId);
-        version.setVersionNumber(versionNumber);
-        version.setAssetId(assetId);
-        version.setProvenanceJson(provenanceJson);
-        version.setCreatedAt(createdAt);
-        return version;
+        return new ArtifactVersion(id, artifactId, versionNumber, assetId, provenanceJson, createdAt);
     }
 }

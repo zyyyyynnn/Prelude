@@ -232,7 +232,7 @@ public final class LlmFixtures {
     }
 
 
-    /** A profile store backed by a mock mapper, for the same reason. */
+    /** A profile store backed by a mock mapper. */
     public static com.prelude.llm.application.port.ModelProfileStore profileStoreOver(
         ModelProfileMapper profileMapper) {
         return new com.prelude.llm.application.port.ModelProfileStore() {
@@ -287,10 +287,6 @@ public final class LlmFixtures {
         };
     }
 
-    /**
-     * A credential store backed by a mock mapper, so a test can keep stubbing
-     * {@code selectById}/{@code insert} on the mapper while the service depends on the port.
-     */
     public static com.prelude.llm.application.port.ProviderCredentialStore credentialStoreOver(
         ProviderCredentialMapper credentialMapper) {
         return new com.prelude.llm.application.port.ProviderCredentialStore() {
@@ -340,7 +336,6 @@ public final class LlmFixtures {
         return Mockito.mock(ModelProfileMapper.class);
     }
 
-    /** Reads a stubbed profile row back as the port's projection. */
     public static com.prelude.llm.application.port.ModelProfileStore.ProfileRow profileRowOf(
         ModelProfileEntity profile) {
         return new com.prelude.llm.application.port.ModelProfileStore.ProfileRow(
@@ -350,7 +345,6 @@ public final class LlmFixtures {
             profile.getFallbackCapabilitiesJson(), profile.getCredentialId());
     }
 
-    /** Writes a projection back onto a stubbed profile row, so a later read sees it. */
     public static void applyToProfile(
         ModelProfileEntity profile,
         com.prelude.llm.application.port.ModelProfileStore.ProfileRow row) {

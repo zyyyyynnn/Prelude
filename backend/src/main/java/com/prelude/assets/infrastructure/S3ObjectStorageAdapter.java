@@ -26,10 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.net.URI;
 import java.time.Duration;
 
-/**
- * The only implementation of ObjectStoragePort. Speaks the S3-compatible API
- * against any verified endpoint; local/CI uses VersityGW.
- */
 @Slf4j
 public class S3ObjectStorageAdapter implements ObjectStoragePort {
 
@@ -60,11 +56,6 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
         ensureBucketExists();
     }
 
-    /**
-     * Local/CI gateways do not pre-create buckets. A gateway that is temporarily
-     * unreachable must not block application startup; the failure then surfaces
-     * on the first actual object operation.
-     */
     private void ensureBucketExists() {
         try {
             s3Client.headBucket(HeadBucketRequest.builder().bucket(properties.bucket()).build());
@@ -86,9 +77,6 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
         try {
             s3Client.putObject(request, RequestBody.fromBytes(bytes));
         } catch (NoSuchBucketException missing) {
-            // Bounded self-heal for a bucket that appeared missing (fresh gateway volume,
-            // deferred startup): create it once and retry the same put. Only NoSuchBucket
-            // is healed; timeouts, auth failures and 5xx propagate.
             s3Client.createBucket(CreateBucketRequest.builder().bucket(properties.bucket()).build());
             s3Client.putObject(request, RequestBody.fromBytes(bytes));
         }

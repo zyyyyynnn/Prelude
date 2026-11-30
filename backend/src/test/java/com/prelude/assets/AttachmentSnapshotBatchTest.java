@@ -14,10 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Snapshot assembly must batch-load assets once per request instead of
- * issuing one selectById per attachment row.
- */
 class AttachmentSnapshotBatchTest {
 
     private final java.util.List<AttachmentStorage.AttachmentRow> attachments = new java.util.ArrayList<>();

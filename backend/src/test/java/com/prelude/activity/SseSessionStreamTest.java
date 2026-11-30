@@ -1,6 +1,7 @@
 package com.prelude.activity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -18,10 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/**
- * The SSE connection schedules one heartbeat and cancels it when the stream ends, so an
- * idle proxy keeps the turn alive without leaking a timer after close.
- */
 class SseSessionStreamTest {
 
     private final RealtimePort realtimePort = mock(RealtimePort.class);
@@ -98,5 +95,14 @@ class SseSessionStreamTest {
         SseSessionStream stream = open();
 
         assertThat(stream.emitter()).isInstanceOf(SseEmitter.class);
+        assertThatThrownBy(() -> stream.emitter().onCompletion(() -> { }))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("owned by SseSessionStream");
+        assertThatThrownBy(() -> stream.emitter().onTimeout(() -> { }))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("owned by SseSessionStream");
+        assertThatThrownBy(() -> stream.emitter().onError(error -> { }))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("owned by SseSessionStream");
     }
 }

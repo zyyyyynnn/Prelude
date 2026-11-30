@@ -16,10 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 
-/**
- * OAuth binding policy: provider + provider subject is the identity truth,
- * verified email is only used for account discovery, never for silent merge.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -58,12 +54,6 @@ public class OAuthLoginService {
         return new AccountPrincipal(account.getId(), account.getUsername());
     }
 
-    /**
-     * Logging in through an already-bound identity proves that account's
-     * ownership; if the session holds a pending binding for that same account's
-     * verified email, it completes here (e.g. an OAuth-only account without a
-     * password re-authenticating through its existing provider).
-     */
     private void completePendingThroughBoundAccount(String provider, Account boundAccount, HttpSessionAccess session) {
         if (!(session.attribute(PENDING_ATTRIBUTE) instanceof PendingOAuthBinding pending)
             || boundAccount.getEmail() == null
@@ -76,8 +66,6 @@ public class OAuthLoginService {
             log.info("Pending {} binding completed through existing {} identity for account {}",
                 pending.provider(), provider, boundAccount.getId());
         } catch (BusinessException conflict) {
-            // The pending intent can never complete; drop it, but surface the conflict
-            // instead of masking the failed binding as a successful login.
             session.removeAttribute(PENDING_ATTRIBUTE);
             throw conflict;
         }
@@ -100,11 +88,6 @@ public class OAuthLoginService {
         return account;
     }
 
-    /**
-     * Inserts the binding. After a unique-constraint race the database state is
-     * re-read: only the exact expected (provider, subject, account) mapping is
-     * an idempotent success; anything else is a stable conflict.
-     */
     public void createBindingExact(String provider, String providerSubject, Long accountId) {
         OAuthBinding binding = new OAuthBinding();
         binding.setAccountId(accountId);

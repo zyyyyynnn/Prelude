@@ -12,10 +12,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Per-session FIFO with cross-session parallelism: two stops from one interview never
- * interleave, while different interviews stay free to run together.
- */
 class SessionKeyedSerialExecutorTest {
 
     private final ExecutorService pool = Executors.newFixedThreadPool(4);

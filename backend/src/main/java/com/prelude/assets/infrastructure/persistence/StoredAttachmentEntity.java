@@ -5,10 +5,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * Interview-context attachment metadata. The binary truth lives in the
- * referenced asset; this row never stores bytes.
- */
 @Data
 @TableName("attachment")
 public class StoredAttachmentEntity {

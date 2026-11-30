@@ -12,10 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 
-/**
- * Authorized download flow: authenticate, resolve the owned READY asset,
- * then issue a short-TTL single-object presigned URL.
- */
 @RestController
 @RequestMapping("/api/assets")
 @RequiredArgsConstructor

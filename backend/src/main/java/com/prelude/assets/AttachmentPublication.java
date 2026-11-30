@@ -8,12 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Transaction-boundary collaborator for attachment publication: the business
- * reference and the PENDING_UPLOAD → READY transition commit together, after
- * the remote object already exists. Any failure rolls both back, leaving the
- * asset PENDING for the reconciler.
- */
 @Component
 @RequiredArgsConstructor
 public class AttachmentPublication {

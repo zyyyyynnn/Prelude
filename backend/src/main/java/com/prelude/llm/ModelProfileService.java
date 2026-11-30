@@ -22,13 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Account-scoped model configuration: ProviderCredentialEntity (BYOK, AES-GCM at
- * rest) + ModelProfileEntity. Built-in providers may use the deployment system
- * credential; custom endpoints always require an account credential in the
- * same scope. A scope change clears an incompatible saved key instead of
- * silently reusing it across boundaries.
- */
 @Service
 @RequiredArgsConstructor
 public class ModelProfileService {
@@ -149,10 +142,6 @@ public class ModelProfileService {
         return descriptors;
     }
 
-    /**
-     * Protocol-specific /models discovery against a custom endpoint using the
-     * draft key from the form, or the saved key of the same scope.
-     */
     public DiscoveredModelsView discoverCustomModels(Long accountId, DiscoverModelsCommand command) {
         CustomLlmProtocol protocol = CustomLlmProtocol.require(command.provider());
         String baseUrl = EndpointRoots.normalize(command.baseUrl(), command.provider());

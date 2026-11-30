@@ -99,7 +99,6 @@ class AuthenticationServiceTest {
 
         assertThat(principal.accountId()).isEqualTo(account.getId());
         verify(oauthLoginService).createBindingExact("google", "subject-1", account.getId());
-        // One-shot: the completed intent must not survive the rotated session.
         assertThat(session.getAttribute(AccountFixtures.PENDING_ATTRIBUTE)).isNull();
     }
 

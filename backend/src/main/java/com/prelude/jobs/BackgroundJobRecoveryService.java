@@ -13,10 +13,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Transactional stale-claim recovery. The job CAS is won before the attempt
- * record is touched, so a normal completion that wins the race stays intact.
- */
 @Service
 @RequiredArgsConstructor
 public class BackgroundJobRecoveryService {

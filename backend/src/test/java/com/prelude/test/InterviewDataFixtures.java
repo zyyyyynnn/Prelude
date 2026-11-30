@@ -12,16 +12,14 @@ import org.springframework.jdbc.support.KeyHolder;
  * Rows a MySQL-backed interview test needs before it can assert anything: a resume, a position,
  * a frozen model snapshot and a session in progress on top of them.
  *
- * <p>They exist because {@code interview_session} cascades to every dependent row and refuses
- * to hold one without them, so each test that exercises the lifecycle would otherwise re-write
- * the same four inserts.
+ * <p>The session has required account, resume, position, profile, and snapshot dependencies;
+ * centralizing them keeps lifecycle tests independent of unrelated fixture setup.
  */
 public final class InterviewDataFixtures {
 
     private InterviewDataFixtures() {
     }
 
-    /** A session in progress for a fresh account, with everything it depends on. */
     public static long sessionInProgress(JdbcTemplate jdbc, String accountPrefix) {
         long accountId = AccountFixtures.create(jdbc, accountPrefix);
         return sessionInProgress(jdbc, accountId, LocalDateTime.now());
@@ -42,11 +40,6 @@ public final class InterviewDataFixtures {
         return sessionId;
     }
 
-    /**
-     * A snapshot the account already owns, or a fresh one frozen over a fresh profile. An account
-     * may hold one profile row, so a second session on the same account has to reuse rather than
-     * insert again.
-     */
     private static long snapshot(JdbcTemplate jdbc, long accountId) {
         List<Long> stored = jdbc.queryForList(
             "SELECT id FROM model_execution_snapshot WHERE account_id = ? ORDER BY id LIMIT 1",
@@ -66,7 +59,6 @@ public final class InterviewDataFixtures {
             "[]");
     }
 
-    /** The account's one authoritative profile row, which the snapshot freezes a copy of. */
     private static long profile(JdbcTemplate jdbc, long accountId) {
         return insert(jdbc,
             "INSERT INTO model_profile (account_id, provider, model, reasoning_level, effective_parameters_json, fallback_capabilities_json)"

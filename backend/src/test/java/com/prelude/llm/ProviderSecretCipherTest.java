@@ -5,10 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * BYOK credentials are only worth encrypting if the key came from the deployment, so an
- * unconfigured or trivially short key must stop startup instead of silently proceeding.
- */
 class ProviderSecretCipherTest {
 
     private static final String OPERATOR_SECRET = "a-unique-operator-selected-secret-value-32b";

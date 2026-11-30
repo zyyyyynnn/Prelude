@@ -20,10 +20,6 @@ import com.prelude.jobs.integration.JobDispatcher;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
-/**
- * Finish is a fenced ongoing-to-generating transition: a second finisher that lost the
- * CAS reports GENERATING and never schedules a second report job.
- */
 class FinishInterviewStatusRaceTest {
 
     private final InterviewSessionAccess sessionAccess = mock(InterviewSessionAccess.class);

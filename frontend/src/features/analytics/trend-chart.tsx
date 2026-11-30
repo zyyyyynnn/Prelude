@@ -11,10 +11,6 @@ import type { AnalyticsTrendPoint } from './types'
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
-/**
- * The score trend: one line per dimension, each reading its own chart token so the trend
- * and the radar stay in step when a token changes.
- */
 export function Trend({ data }: { data: AnalyticsTrendPoint[] }) {
   const ref = useChart(() => {
     const dimensionColors: Record<DimensionKey, string> = {

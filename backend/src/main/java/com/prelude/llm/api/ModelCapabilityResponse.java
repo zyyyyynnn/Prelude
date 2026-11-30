@@ -4,8 +4,7 @@ import java.util.List;
 
 /**
  * Provider capability descriptor served to consumers (settings, composer).
- * Capabilities come from known Spring AI adapter metadata; the UI never
- * guesses.
+ * Capabilities come from the built-in catalog and selected-model discovery; the UI never guesses.
  */
 public record ModelCapabilityResponse(
     String provider,

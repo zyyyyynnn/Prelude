@@ -2,20 +2,12 @@ package com.prelude.llm.application.port;
 
 import com.prelude.llm.api.ModelExecutionPort.FrozenModelConfiguration;
 
-/**
- * Model-execution-snapshot row access. A snapshot is what a run reads its
- * configuration from, so writes must be a single insert and reads must return the
- * frozen configuration rather than the live profile.
- */
 public interface ModelExecutionSnapshotStore {
 
-    /** Inserts a frozen snapshot and reports the id it was given. */
     Long insert(SnapshotRow snapshot);
 
-    /** The snapshot, or null when no snapshot carries that id. */
     SnapshotRow findById(Long snapshotId);
 
-    /** The snapshot as the freeze path writes it. */
     record SnapshotRow(
         Long id,
         Long accountId,
@@ -31,7 +23,6 @@ public interface ModelExecutionSnapshotStore {
         String customEndpointUrl
     ) {
 
-        /** A copy retargeted at a fallback model, with its capability frozen in. */
         public SnapshotRow withModel(String model, String modelCapabilityJson) {
             return new SnapshotRow(
                 id, accountId, profileId, provider, model, reasoningLevel,

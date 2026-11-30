@@ -21,6 +21,9 @@ import java.util.Collections;
 @RequiredArgsConstructor
 public class LlmRateLimitInterceptor implements HandlerInterceptor {
 
+    private static final int RATE_LIMIT_PER_MINUTE = 10;
+    private static final int RATE_WINDOW_SECONDS = 60;
+
     private final StringRedisTemplate stringRedisTemplate;
     private final CurrentAccount currentAccount;
 
@@ -29,7 +32,7 @@ public class LlmRateLimitInterceptor implements HandlerInterceptor {
         "local capacity = tonumber(ARGV[1])\n" +
         "local rate = tonumber(ARGV[2])\n" +
         "local now = tonumber(ARGV[3])\n" +
-        "local interval = 60\n" +
+        "local interval = tonumber(ARGV[4])\n" +
         "local state = redis.call('HMGET', key, 'tokens', 'last_update')\n" +
         "local tokens = tonumber(state[1])\n" +
         "local last_update = tonumber(state[2])\n" +
@@ -60,25 +63,34 @@ public class LlmRateLimitInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         Long accountId = currentAccount.idOrNull();
         if (accountId == null) {
-            return true; // Let authentication handle unauthenticated users
+            return true;
         }
 
         String key = "ratelimit:account:" + accountId;
         long now = Instant.now().getEpochSecond();
-        // 10 rpm limit (capacity=10, replenish rate=10 per 60 seconds)
         Long result = stringRedisTemplate.execute(
             redisScript,
             Collections.singletonList(key),
-            "10",
-            "10",
-            String.valueOf(now)
+            String.valueOf(RATE_LIMIT_PER_MINUTE),
+            String.valueOf(RATE_LIMIT_PER_MINUTE),
+            String.valueOf(now),
+            String.valueOf(RATE_WINDOW_SECONDS)
         );
 
         if (result != null && result == 0) {
             log.warn("Account {} exceeded rate limit for LLM calls", accountId);
-            throw BusinessException.rateLimited("请求过于频繁，大模型接口限额 10 次/分钟，请稍后再试");
+            throw BusinessException.rateLimited(rateLimitMessage(RATE_LIMIT_PER_MINUTE, RATE_WINDOW_SECONDS));
         }
 
         return true;
+    }
+
+    static String rateLimitMessage(int limit, int windowSeconds) {
+        String window = windowSeconds == 60
+            ? "分钟"
+            : windowSeconds % 60 == 0
+                ? (windowSeconds / 60) + " 分钟"
+                : windowSeconds + " 秒";
+        return "请求过于频繁，大模型接口限额 " + limit + " 次/" + window + "，请稍后再试";
     }
 }

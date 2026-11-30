@@ -9,10 +9,6 @@ import org.springframework.util.StringUtils;
 
 import java.util.function.Supplier;
 
-/**
- * Serves the XOR-encoded CSRF token through the XSRF-TOKEN cookie for single-page usage,
- * while accepting the raw token from the X-XSRF-TOKEN request header.
- */
 public class SpaCsrfTokenRequestHandler extends CsrfTokenRequestAttributeHandler {
 
     private final XorCsrfTokenRequestAttributeHandler delegate = new XorCsrfTokenRequestAttributeHandler();

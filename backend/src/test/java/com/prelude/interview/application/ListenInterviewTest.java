@@ -20,10 +20,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.Test;
 
-/**
- * The listen channel authorizes the caller and announces the connection; the stream
- * lifecycle stays with the controller that opened it.
- */
 class ListenInterviewTest {
 
     private final InterviewSessionAccess sessionAccess = mock(InterviewSessionAccess.class);

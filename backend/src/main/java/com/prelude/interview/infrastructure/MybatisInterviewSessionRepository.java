@@ -45,7 +45,7 @@ public class MybatisInterviewSessionRepository implements InterviewSessionReposi
     public int markGeneratingIfOngoing(Long sessionId, Long accountId) {
         InterviewSessionStatus next = InterviewSessionStatus.ONGOING.startGenerating();
         return sessionMapper.transitionStatusOwned(
-            sessionId, accountId, InterviewSessionStatus.ONGOING.wire(), next.wire());
+            sessionId, accountId, InterviewSessionStatus.ONGOING, next);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class MybatisInterviewSessionRepository implements InterviewSessionReposi
 
     @Override
     public int updateSummary(Long sessionId, String summary) {
-        return sessionMapper.updateSummaryIfStatus(sessionId, summary, InterviewSessionStatus.ONGOING.wire());
+        return sessionMapper.updateSummaryIfStatus(sessionId, summary, InterviewSessionStatus.ONGOING);
     }
 
     @Override
@@ -68,14 +68,14 @@ public class MybatisInterviewSessionRepository implements InterviewSessionReposi
     public int completeReport(Long sessionId, String reportJson) {
         InterviewSessionStatus next = InterviewSessionStatus.GENERATING.finishGenerating();
         return sessionMapper.completeReportIfStatus(
-            sessionId, reportJson, InterviewSessionStatus.GENERATING.wire(), next.wire());
+            sessionId, reportJson, InterviewSessionStatus.GENERATING, next);
     }
 
     @Override
     public int restoreOngoing(Long sessionId) {
         InterviewSessionStatus next = InterviewSessionStatus.GENERATING.restoreOngoing();
         return sessionMapper.transitionStatus(
-            sessionId, InterviewSessionStatus.GENERATING.wire(), next.wire());
+            sessionId, InterviewSessionStatus.GENERATING, next);
     }
 
     @Override

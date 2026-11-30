@@ -5,9 +5,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Wires the S3-compatible object storage adapter.
- */
 @Configuration
 @EnableConfigurationProperties(S3StorageProperties.class)
 public class S3StorageConfiguration {

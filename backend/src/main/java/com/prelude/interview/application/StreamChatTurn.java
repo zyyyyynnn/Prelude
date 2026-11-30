@@ -73,20 +73,14 @@ public class StreamChatTurn {
                     retryOfMessageId,
                     supersedesMessageId
                 ),
-                delta -> {
-                    // Natural send boundary: a revoked session stops the stream
-                    // instead of continuing to emit authenticated business data.
-                    if (!sessionValidity.isActive(authSessionId, accountId)) {
-                        throw BusinessException.unauthorized("登录已失效，请重新登录");
-                    }
-                    stream.send("message", delta);
-                }
+                delta -> sendBusinessFrame(stream, authSessionId, accountId, "message", delta)
             );
             if (result.userTurn() == null) {
                 stream.complete();
                 return;
             }
-            triggerAsyncJudge(result.session().sessionId(), result.userTurn().messageId(), stream);
+            triggerAsyncJudge(result.session().sessionId(), result.userTurn().messageId(),
+                authSessionId, accountId, stream);
             interviewTurnPort.summarizeIfNeeded(result.session().sessionId());
         } catch (RuntimeException error) {
             String message = error.getMessage() == null ? "连接已断开，请重试" : error.getMessage();
@@ -94,25 +88,54 @@ public class StreamChatTurn {
         }
     }
 
-    private void triggerAsyncJudge(Long sessionId, Long messageId, SseSessionStream stream) {
+    private void triggerAsyncJudge(
+        Long sessionId,
+        Long messageId,
+        String authSessionId,
+        long accountId,
+        SseSessionStream stream
+    ) {
         sseTaskExecutor.execute(() -> {
             try {
-                sendJudgeEvent(stream, interviewTurnPort.judgeAndPersist(sessionId, messageId));
+                sendJudgeEvent(stream, authSessionId, accountId,
+                    interviewTurnPort.judgeAndPersist(sessionId, messageId));
                 stream.complete();
             } catch (RuntimeException error) {
+                if (error instanceof BusinessException business && business.getStatus() == 401) {
+                    stream.completeWithError(business.getMessage());
+                    return;
+                }
                 log.error("Error in async judge task", error);
                 stream.complete();
             }
         });
     }
 
-    private void sendJudgeEvent(SseSessionStream stream, JudgeOutcome outcome) {
+    private void sendBusinessFrame(
+        SseSessionStream stream,
+        String authSessionId,
+        long accountId,
+        String event,
+        Object payload
+    ) {
+        if (!sessionValidity.isActive(authSessionId, accountId)) {
+            throw BusinessException.unauthorized("登录已失效，请重新登录");
+        }
+        stream.send(event, payload);
+    }
+
+    private void sendJudgeEvent(
+        SseSessionStream stream,
+        String authSessionId,
+        long accountId,
+        JudgeOutcome outcome
+    ) {
         if (outcome.status() == JudgeOutcome.Status.SUPERSEDED) {
             return;
         }
         try {
             JudgeResult result = outcome.result();
-            stream.send("judge", new InterviewJudgeEventResponse(
+            sendBusinessFrame(stream, authSessionId, accountId, "judge", new InterviewJudgeEventResponse(
                 result == null ? null : result.score(),
                 result == null ? null : result.hint(),
                 switch (outcome.status()) {
@@ -124,6 +147,9 @@ public class StreamChatTurn {
                 outcome.error()
             ));
         } catch (RuntimeException error) {
+            if (error instanceof BusinessException business && business.getStatus() == 401) {
+                throw error;
+            }
             log.warn("Failed to send judge event via SSE", error);
         }
     }

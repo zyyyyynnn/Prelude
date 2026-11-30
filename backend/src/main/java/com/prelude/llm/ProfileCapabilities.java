@@ -5,10 +5,6 @@ import com.prelude.llm.api.ModelCapabilityResponse;
 import com.prelude.llm.application.port.ModelProfileStore;
 import com.prelude.llm.application.port.ModelProfileStore.ProfileRow;
 
-/**
- * Shared profile loading and frozen-capability resolution. Kept free of the
- * full profile configuration service so freeze/execution stay on a short path.
- */
 final class ProfileCapabilities {
 
     private ProfileCapabilities() {

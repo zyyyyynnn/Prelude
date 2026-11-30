@@ -10,10 +10,6 @@ import type { AnalyticsRadarResponse } from './types'
 
 echarts.use([RadarChart, RadarComponent, TooltipComponent, CanvasRenderer])
 
-/**
- * The capability radar. Its option is rebuilt from the design tokens on every render,
- * because a canvas cannot read a CSS variable the way an element can.
- */
 export function Radar({ data }: { data: AnalyticsRadarResponse }) {
   const ref = useChart(() => {
     const brand = cssVar('--chart-technical', 'var(--color-brand)')

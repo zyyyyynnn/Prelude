@@ -14,12 +14,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Model execution snapshots against real MySQL: a snapshot freezes provider,
- * model, reasoning, capability version, credential and endpoint; a later
- * profile mutation never rewrites an existing snapshot, and the execution
- * candidates never cross provider/credential boundaries.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest
 class ModelExecutionSnapshotTest {

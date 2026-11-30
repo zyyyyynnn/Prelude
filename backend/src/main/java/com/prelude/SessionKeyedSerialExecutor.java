@@ -6,9 +6,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Runs tasks in FIFO order per session while allowing different sessions to execute in parallel.
- */
 public final class SessionKeyedSerialExecutor implements Executor {
 
     private final Executor delegate;

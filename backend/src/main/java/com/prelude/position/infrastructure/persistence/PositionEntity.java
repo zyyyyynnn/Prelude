@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.prelude.position.domain.Position;
 import lombok.Data;
 
-/** Row shape of {@code position_template}; keeps the table mapping out of the domain model. */
 @Data
 @TableName("position_template")
 public class PositionEntity {

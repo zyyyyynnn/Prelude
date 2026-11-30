@@ -14,12 +14,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Retrieval embeddings through Spring AI's OpenAI embedding model, built
- * programmatically with the deployment credential. The system OpenAI key is
- * the only credential for this infrastructure path; there is no per-account
- * embedding BYOK scope today.
- */
 @Service
 public class OpenAiEmbeddingAdapter implements EmbedPort {
 

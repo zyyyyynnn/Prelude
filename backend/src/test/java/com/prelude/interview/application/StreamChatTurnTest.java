@@ -2,6 +2,7 @@ package com.prelude.interview.application;
 
 import com.prelude.activity.RealtimeConnection;
 import com.prelude.activity.SseSessionStream;
+import com.prelude.identity.api.SessionValidity;
 import com.prelude.interview.api.InterviewJudgeEventResponse;
 import com.prelude.interview.application.port.InterviewTurnPort;
 import com.prelude.interview.application.port.JudgeOutcome;
@@ -54,6 +55,56 @@ class StreamChatTurnTest {
            authenticated content, and the revocation check sits on the send boundary for both. */
         SessionFixtures.verifyConnectionNeverSends(connection, "message");
         SessionFixtures.verifyConnectionNeverSends(connection, "judge");
+        SessionFixtures.verifyConnectionSend(connection, "error", "登录已失效，请重新登录");
+        SessionFixtures.verifyConnectionComplete(connection);
+    }
+
+    @Test
+    void revocationAfterADeltaBlocksTheJudgeFrame() {
+        SessionValidity validity = mock(SessionValidity.class);
+        when(validity.isActive("auth-session-1", 7L)).thenReturn(true, false);
+        when(sessionAccess.currentAccountId()).thenReturn(7L);
+        StreamChatTurn streamChatTurn = new StreamChatTurn(
+            sessionAccess, interviewTurnPort, validity, Runnable::run);
+        connection = SessionFixtures.openStream(SessionFixtures.mockRealtimePort(), 51L, opened);
+        when(interviewTurnPort.execute(any(), any())).thenAnswer(invocation -> {
+            SessionFixtures.sendDelta(invocation, "business delta");
+            return SessionFixtures.turnResult(
+                SessionFixtures.turnSession(51L),
+                SessionFixtures.userTurn(12L, 51L, "回答"),
+                "business delta");
+        });
+        when(interviewTurnPort.judgeAndPersist(any(), any())).thenReturn(JudgeOutcome.busy());
+
+        streamChatTurn.execute(51L, "回答", false, "auth-session-1", opened[0]);
+
+        SessionFixtures.verifyConnectionSend(connection, "message", "business delta");
+        verify(connection, org.mockito.Mockito.never()).send(
+            org.mockito.ArgumentMatchers.eq("judge"), any());
+        SessionFixtures.verifyConnectionSend(connection, "error", "登录已失效，请重新登录");
+        SessionFixtures.verifyConnectionComplete(connection);
+    }
+
+    @Test
+    void revocationWithoutADeltaBlocksTheJudgeFrame() {
+        SessionValidity validity = mock(SessionValidity.class);
+        when(validity.isActive("auth-session-1", 7L)).thenReturn(false);
+        when(sessionAccess.currentAccountId()).thenReturn(7L);
+        StreamChatTurn streamChatTurn = new StreamChatTurn(
+            sessionAccess, interviewTurnPort, validity, Runnable::run);
+        connection = SessionFixtures.openStream(SessionFixtures.mockRealtimePort(), 51L, opened);
+        when(interviewTurnPort.execute(any(), any())).thenReturn(SessionFixtures.turnResult(
+            SessionFixtures.turnSession(51L),
+            SessionFixtures.userTurn(12L, 51L, "回答"),
+            "answer"));
+        when(interviewTurnPort.judgeAndPersist(any(), any())).thenReturn(JudgeOutcome.busy());
+
+        streamChatTurn.execute(51L, "回答", false, "auth-session-1", opened[0]);
+
+        verify(connection, org.mockito.Mockito.never()).send(
+            org.mockito.ArgumentMatchers.eq("message"), any());
+        verify(connection, org.mockito.Mockito.never()).send(
+            org.mockito.ArgumentMatchers.eq("judge"), any());
         SessionFixtures.verifyConnectionSend(connection, "error", "登录已失效，请重新登录");
         SessionFixtures.verifyConnectionComplete(connection);
     }

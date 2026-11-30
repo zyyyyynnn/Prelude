@@ -1,8 +1,3 @@
-/**
- * Chart-internal geometry, sized for the chart's own labels and frame — not for the
- * interface spacing scale. Echarts reads these as pixels; converting them to
- * `--spacing-*` would dress an unrelated number in a token's clothes.
- */
 export const TREND_GRID = {
   left: 44,
   right: 18,

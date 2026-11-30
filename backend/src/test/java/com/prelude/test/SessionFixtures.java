@@ -35,7 +35,6 @@ public final class SessionFixtures {
     private SessionFixtures() {
     }
 
-    /** A scheduler whose tasks never run: enough for SseSessionStream to register a heartbeat. */
     @SuppressWarnings("unchecked")
     private static ScheduledExecutorService inertHeartbeatExecutor() {
         ScheduledExecutorService executor = Mockito.mock(ScheduledExecutorService.class);
@@ -79,7 +78,6 @@ public final class SessionFixtures {
         return session;
     }
 
-    /** Adapts a mock servlet session to the port the use cases depend on. */
     public static com.prelude.identity.application.port.HttpSessionAccess sessionAccess(
         org.springframework.mock.web.MockHttpSession session) {
         return new com.prelude.identity.application.port.HttpSessionAccess() {
@@ -109,7 +107,6 @@ public final class SessionFixtures {
         };
     }
 
-    /** Adapts a mock multipart upload to the avatar projection. */
     public static com.prelude.identity.application.port.AvatarUpload avatarUpload(
         org.springframework.mock.web.MockMultipartFile file) {
         try {
@@ -183,10 +180,6 @@ public final class SessionFixtures {
         );
     }
 
-    /**
-     * Opens a real stream over an inert heartbeat executor, so no task ever runs, and
-     * returns the connection the hub registered — the one the assertions inspect.
-     */
     public static com.prelude.activity.RealtimeConnection openStream(
         RealtimePort realtimePort, Long sessionId, com.prelude.activity.SseSessionStream[] opened) {
         com.prelude.activity.RealtimeConnection connection = mockRealtimeConnection();
@@ -195,7 +188,6 @@ public final class SessionFixtures {
         opened[0] = com.prelude.activity.SseSessionStream.open(
             realtimePort,
             sessionId,
-            // Turns run inline in tests, so the heartbeat has to stay inert rather than schedule.
             inertHeartbeatExecutor()
         );
         return connection;
@@ -253,7 +245,6 @@ public final class SessionFixtures {
         Mockito.verify((RealtimeConnection) connection).send(event, data);
     }
 
-    // A revoked session must emit neither business data nor an error frame.
     public static void verifyConnectionNeverSends(Object connection, String event) {
         Mockito.verify((RealtimeConnection) connection, Mockito.never())
             .send(Mockito.eq(event), Mockito.any());
@@ -296,7 +287,7 @@ public final class SessionFixtures {
             });
             Mockito.when(stageRepository.update(Mockito.any(InterviewStage.class))).thenReturn(1);
             Mockito.when(messageRepository.listBySession(Mockito.eq(sessionId))).thenAnswer(invocation -> List.copyOf(messages));
-            Mockito.when(messageRepository.findLatestForAppend(Mockito.eq(sessionId))).thenAnswer(invocation ->
+            Mockito.when(messageRepository.findLatestForUpdate(Mockito.eq(sessionId))).thenAnswer(invocation ->
                 messages.isEmpty() ? null : messages.get(messages.size() - 1));
             Mockito.when(messageService.insertSystemMessage(Mockito.eq(sessionId), Mockito.anyString()))
                 .thenAnswer(invocation -> {
