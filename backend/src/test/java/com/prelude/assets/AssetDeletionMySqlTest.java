@@ -400,7 +400,6 @@ class AssetDeletionMySqlTest {
         return attempts == null ? 0 : attempts;
     }
 
-    @SuppressWarnings("unchecked")
     private <T> T transactionalProxy(T target) {
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict'
 
 const UTILITY_NAME = '[a-z0-9_*-]+'

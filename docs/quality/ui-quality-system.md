@@ -31,6 +31,18 @@
 
 依赖漏洞由 CI 的 Grype 门禁扫描前后端 runtime 与 image SBOM，HIGH/CRITICAL 阻断；版本、本地复现命令与漏洞例外见 `docs/setup.md#依赖与证据门禁`。
 
+### 注释例外
+
+`comment-policy.json` 只接受五类带证据注释：
+
+1. 法律或许可证头
+2. 项目认可的真实 public API contract doc
+3. 已验证且无法用代码表达的外部约束
+4. 工具消费的可执行指令或合同
+5. 指向现有决策文档、RFC 或外部规格的最小约束链接
+
+未登记注释、注释掉的代码以及 `TODO/FIXME/XXX/HACK` 由 `verify:comments` 和 `CommentPolicyTest` 阻断。
+
 ## 状态与交付契约
 
 | 契约             | 当前验收                                                                                                                                                                                                                                                                        |

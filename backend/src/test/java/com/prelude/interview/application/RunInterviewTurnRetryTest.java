@@ -40,7 +40,6 @@ class RunInterviewTurnRetryTest {
     private final InterviewTurnService turns = mock(InterviewTurnService.class);
     private final InterviewContractService contracts = mock(InterviewContractService.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
-    @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> redisValues = mock(ValueOperations.class);
     private final InterviewTurnSink sink = mock(InterviewTurnSink.class);
     private final RunInterviewTurn service = new RunInterviewTurn(

@@ -637,12 +637,13 @@ export async function installVoiceLane(page: Page) {
     const RealSocket = window.WebSocket
 
     class VoiceAudio {
+      private static readonly pendingPlayback = new Promise<void>(() => undefined)
       onended: (() => void) | null = null
       constructor(readonly src: string) {
         players.push(this)
       }
       play() {
-        return Promise.resolve()
+        return VoiceAudio.pendingPlayback
       }
       pause() {}
       removeAttribute() {}

@@ -24,7 +24,7 @@
     "verify:byok": "playwright test --grep @byok",
     "verify:dark": "playwright test --grep @dark",
     "verify:a11y": "playwright test --grep @a11y",
-    "verify:comments": "node scripts/verify-comments.mjs",
+    "verify:comments": "node --test scripts/verify-comments.test.mjs && node scripts/verify-comments.mjs",
     "verify:visual": "playwright test --grep @visual --workers=1",
     "generate:sbom": "cyclonedx-npm --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-file output/sbom.cdx.json",
     "licenses:notices": "node scripts/generate-license-notices.cjs",

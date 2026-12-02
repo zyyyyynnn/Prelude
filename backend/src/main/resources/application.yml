@@ -7,7 +7,6 @@ server:
         name: SESSION
         http-only: true
         same-site: lax
-        # The prod profile refuses to start unless this resolves to true.
         secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
@@ -59,19 +58,15 @@ mybatis-plus:
 
 app:
   cors:
-    # Explicit origins only: credentialed CORS and WebSocket handshakes reject wildcards.
     allowed-origins:
       - http://localhost:5173
       - http://127.0.0.1:5173
   crypto:
-    # Empty unless a profile or the environment supplies one: a deployment that forgot to
-    # configure it must fail at startup rather than encrypt BYOK credentials with a public key.
     aes-secret: ${APP_CRYPTO_AES_SECRET:}
 
 prelude:
   identity:
     auth-rate-limit:
-      # Applies only to password login and registration, keyed by remote address and endpoint.
       enabled: ${PRELUDE_AUTH_RATE_LIMIT_ENABLED:true}
       capacity: ${PRELUDE_AUTH_RATE_LIMIT_CAPACITY:10}
       requests-per-minute: ${PRELUDE_AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE:5}

@@ -359,7 +359,8 @@ public class ModelExecutionService {
             usage.inputTokens(),
             usage.outputTokens(),
             usage.totalTokens(),
-            Instant.now()
+            Instant.now(),
+            null
         );
         try {
             eventPublisher.publishEvent(event);

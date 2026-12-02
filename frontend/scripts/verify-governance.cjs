@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict'
 
 const { execSync } = require('node:child_process')

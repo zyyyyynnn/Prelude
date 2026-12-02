@@ -217,7 +217,6 @@ class AuthenticationRateLimitWebTest {
         private RuntimeException failure;
 
         @Override
-        @SuppressWarnings("unchecked")
         public <T> T execute(RedisScript<T> script, List<String> scriptKeys, Object... args) {
             keys.add(scriptKeys.getFirst());
             if (failure != null) {

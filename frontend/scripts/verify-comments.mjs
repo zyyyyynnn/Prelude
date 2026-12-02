@@ -17,6 +17,31 @@ function walk(directory, extensions, files = []) {
   return files
 }
 
+function walkConfig(directory, files = []) {
+  const skipped = new Set([
+    '.git',
+    'node_modules',
+    'dist',
+    'output',
+    'target',
+    'build',
+    'test-results',
+    'playwright-report',
+  ])
+  for (const name of readdirSync(directory).sort()) {
+    if (skipped.has(name)) continue
+    const path = join(directory, name)
+    if (statSync(path).isDirectory()) walkConfig(path, files)
+    else if (
+      ['.yml', '.yaml', '.html', '.bat', '.cmd'].includes(extname(name)) ||
+      (name.startsWith('.env') && name !== '.env')
+    ) {
+      files.push(path)
+    }
+  }
+  return files
+}
+
 function hash(text) {
   return createHash('sha256').update(text).digest('hex')
 }
@@ -96,6 +121,50 @@ function cssComments(source) {
   return comments
 }
 
+function yamlComments(source) {
+  const comments = []
+  const lines = source.split(/\r?\n/)
+  let blockIndent = null
+  for (const line of lines) {
+    const indent = line.match(/^\s*/)[0].length
+    if (blockIndent !== null) {
+      if (!line.trim() || indent > blockIndent) continue
+      blockIndent = null
+    }
+    const trimmed = line.trim()
+    if (/^[|>][-+0-9]*$/.test(trimmed.split(/\s+#/)[0].split(':').at(-1)?.trim() ?? '')) {
+      blockIndent = indent
+      continue
+    }
+    const hash = line.search(/(^|\s)#/)
+    if (hash !== -1)
+      comments.push({ kind: 'line', text: normalize(line.slice(hash).replace(/^#/, '')) })
+  }
+  return comments
+}
+
+function envComments(source) {
+  return source
+    .split(/\r?\n/)
+    .filter((line) => /^\s*#/.test(line))
+    .map((line) => ({ kind: 'line', text: normalize(line.replace(/^\s*#/, '')) }))
+}
+
+function htmlComments(source) {
+  const comments = []
+  for (const match of source.matchAll(/<!--([\s\S]*?)-->/g)) {
+    comments.push({ kind: 'block', text: normalize(match[1]) })
+  }
+  return comments
+}
+
+function batComments(source) {
+  return source
+    .split(/\r?\n/)
+    .filter((line) => /^\s*(?:@?rem\b|::)/i.test(line))
+    .map((line) => ({ kind: 'line', text: normalize(line.replace(/^\s*(?:@?rem\b|::)/i, '')) }))
+}
+
 export function auditComments(comments, file, allowed, observed) {
   const violations = []
   for (const comment of comments) {
@@ -121,7 +190,7 @@ export function auditRepository(root = repoRoot) {
   const policy = JSON.parse(readFileSync(join(root, 'comment-policy.json'), 'utf8'))
   const allowed = new Map(
     policy.allowed
-      .filter((entry) => entry.file.startsWith('frontend/') || entry.file.startsWith('scripts/'))
+      .filter((entry) => !entry.file.endsWith('.java') && !entry.file.endsWith('.sql'))
       .map((entry) => [`${entry.file}\t${entry.kind}\t${entry.text_hash}`, entry]),
   )
   const observed = new Set()
@@ -156,6 +225,29 @@ export function auditRepository(root = repoRoot) {
     const relativeFile = relative(root, file).replaceAll('\\', '/')
     violations.push(
       ...auditComments(cssComments(readFileSync(file, 'utf8')), relativeFile, allowed, observed),
+    )
+  }
+  for (const file of walkConfig(root)) {
+    const relativeFile = relative(root, file).replaceAll('\\', '/')
+    const name = file.split(/[\\/]/).at(-1)
+    const source = readFileSync(file, 'utf8')
+    const comments = name.startsWith('.env')
+      ? envComments(source)
+      : ['.yml', '.yaml'].includes(extname(name))
+        ? yamlComments(source)
+        : extname(name) === '.html'
+          ? htmlComments(source)
+          : batComments(source)
+    violations.push(
+      ...auditComments(
+        comments.map((comment) => ({
+          ...comment,
+          kind: comment.text.includes('yaml-language-server') ? 'suppression' : comment.kind,
+        })),
+        relativeFile,
+        allowed,
+        observed,
+      ),
     )
   }
   for (const key of allowed.keys())

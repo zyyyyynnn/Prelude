@@ -43,7 +43,6 @@ class LlmRateLimitInterceptorRedisTest {
             mock(StringRedisTemplate.class), mock(CurrentAccount.class));
         Field field = LlmRateLimitInterceptor.class.getDeclaredField("redisScript");
         field.setAccessible(true);
-        @SuppressWarnings("unchecked")
         DefaultRedisScript<Long> script = (DefaultRedisScript<Long>) field.get(interceptor);
         String key = "rate-limit-test:" + UUID.randomUUID();
 

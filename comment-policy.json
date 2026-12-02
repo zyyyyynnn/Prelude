@@ -2,6 +2,34 @@
   "version": 1,
   "allowed": [
     {
+      "file": ".github/ISSUE_TEMPLATE/01-feature.yml",
+      "kind": "suppression",
+      "text_hash": "260fff8486354a4e273b9f4d6bd9ddf667a6c10097bae454d8e8f22151ff81f5",
+      "exception": "4",
+      "proof": "yaml-language-server schema 关联指令（modeline）：redhat-developer/yaml-language-server README 的写法 '# yaml-language-server: $schema=<schema-url-or-path>' 由 YAML language server 解析并加载 schema；目标 https://www.schemastore.org/github-issue-forms.json 实测 HTTP 200、application/json，$id 为 https://json.schemastore.org/github-issue-forms.json（GitHub issue forms/config schema）。"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/02-bug.yml",
+      "kind": "suppression",
+      "text_hash": "260fff8486354a4e273b9f4d6bd9ddf667a6c10097bae454d8e8f22151ff81f5",
+      "exception": "4",
+      "proof": "yaml-language-server schema 关联指令（modeline）：redhat-developer/yaml-language-server README 的写法 '# yaml-language-server: $schema=<schema-url-or-path>' 由 YAML language server 解析并加载 schema；目标 https://www.schemastore.org/github-issue-forms.json 实测 HTTP 200、application/json，$id 为 https://json.schemastore.org/github-issue-forms.json（GitHub issue forms/config schema）。"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/03-governance.yml",
+      "kind": "suppression",
+      "text_hash": "260fff8486354a4e273b9f4d6bd9ddf667a6c10097bae454d8e8f22151ff81f5",
+      "exception": "4",
+      "proof": "yaml-language-server schema 关联指令（modeline）：redhat-developer/yaml-language-server README 的写法 '# yaml-language-server: $schema=<schema-url-or-path>' 由 YAML language server 解析并加载 schema；目标 https://www.schemastore.org/github-issue-forms.json 实测 HTTP 200、application/json，$id 为 https://json.schemastore.org/github-issue-forms.json（GitHub issue forms/config schema）。"
+    },
+    {
+      "file": ".github/ISSUE_TEMPLATE/config.yml",
+      "kind": "suppression",
+      "text_hash": "7080aca9827aad56d14c5216452978053dfc7e6a8f29e7986ca826ec2f2c9059",
+      "exception": "4",
+      "proof": "yaml-language-server schema 关联指令（modeline）：redhat-developer/yaml-language-server README 的写法 '# yaml-language-server: $schema=<schema-url-or-path>' 由 YAML language server 解析并加载 schema；目标 https://www.schemastore.org/github-issue-config.json 实测 HTTP 200、application/json，$id 为 https://json.schemastore.org/github-issue-config.json（GitHub issue forms/config schema）。"
+    },
+    {
       "file": "backend/src/main/java/com/prelude/assets/api/AssetQueryApi.java",
       "kind": "doc",
       "text_hash": "542dc830cf2ec2793cf685dc083a169307c315cdac932726f9b7f1e024b3e900",
@@ -27,7 +55,7 @@
       "kind": "line",
       "text_hash": "34ddea7c137b5b7019707fbbc4500b207b1edd762c7a764dc554153c45f9f36f",
       "exception": 3,
-      "proof": "backend/src/main/java/com/prelude/assets/infrastructure/MybatisAssetDeletionStore.java sets nextAttemptAt=now.minusSeconds(1) before the due scan before the due scan backend/src/main/resources/db/migration/V20260830__establish_prelude_schema.sql stores next_attempt_at as DATETIME (second precision, MySQL rounds fractional seconds); live path AssetDeletionService.java."
+      "proof": "backend/src/main/java/com/prelude/assets/infrastructure/MybatisAssetDeletionStore.java sets nextAttemptAt=now.minusSeconds(1) before the due scan backend/src/main/resources/db/migration/V20260830__establish_prelude_schema.sql stores next_attempt_at as DATETIME (second precision, MySQL rounds fractional seconds); live path AssetDeletionService.java."
     },
     {
       "file": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java",
@@ -135,69 +163,6 @@
       "proof": "backend/src/main/java/com/prelude/llm/api/VoiceModelAccessPort.java; VoiceModelAccessAdapter.java resolves deployment-owned base URL/key; runtime consumer voice/infrastructure/VoiceServiceImpl.java; docs/setup.md states voice does not read chat BYOK."
     },
     {
-      "file": "backend/src/test/java/com/prelude/artifact/application/GenerateInterviewReportResponseModeTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/artifact/application/GenerateInterviewReportResponseModeTest.java: @SuppressWarnings(\"unchecked\") on ArgumentCaptor.forClass(List.class), a deliberate raw-type captor cast; the javac warning is inherent to the Mockito API and no correctness/safety rule is suppressed."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/assets/AssetDeletionMySqlTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/assets/AssetDeletionMySqlTest.java: generic transactional-proxy helper cast (T) proxy.getProxy; test-only and type-correct by construction."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/assets/infrastructure/MybatisAttachmentStorageTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/assets/infrastructure/MybatisAttachmentStorageTest.java: raw ArgumentCaptor.forClass(LambdaQueryWrapper.class) captor; unchecked warning inherent to Mockito captors."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/identity/web/AuthenticationRateLimitWebTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/identity/web/AuthenticationRateLimitWebTest.java: StubRedis.execute returns (T) results.removeFirst; deliberate test-double generic cast."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/interview/application/InterviewJudgeServiceTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/interview/application/InterviewJudgeServiceTest.java: mock(ValueOperations.class) unchecked assignment in a test fixture."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnRetryTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnRetryTest.java: same raw ValueOperations mock warning."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnVisionAttachmentTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnVisionAttachmentTest.java: same raw ValueOperations mock warning."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/llm/web/LlmRateLimitInterceptorRedisTest.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/llm/web/LlmRateLimitInterceptorRedisTest.java: reflection cast of the declared redisScript field to DefaultRedisScript<Long>; unchecked warning inherent to reflection."
-    },
-    {
-      "file": "backend/src/test/java/com/prelude/test/SessionFixtures.java",
-      "kind": "suppression",
-      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
-      "exception": 4,
-      "proof": "backend/src/test/java/com/prelude/test/SessionFixtures.java: raw ScheduledFuture mock returned from the scheduleAtFixedRate stub."
-    },
-    {
       "file": "frontend/playwright.config.ts",
       "kind": "line",
       "text_hash": "7fde280f4dab1ea99587702647806f8e70100745643c33746cc61e82fbb07f39",
@@ -205,39 +170,11 @@
       "proof": "frontend/playwright.config.ts 的 use 未设置 channel；CI 的浏览器套件在 windows-latest 上运行（.github/workflows/ci.yml）且只安装 chromium（ npx playwright install chromium），visual 套件由该 job 执行；快照以平台命名（frontend/tests/app.surfaces.spec.ts-snapshots/*-win32.png）。channel 一旦设置即改用外部安装的浏览器（frontend/node_modules/playwright-core/types/types.d.ts），因此“不设 channel”是像素一致性的前提。"
     },
     {
-      "file": "frontend/scripts/utility-names.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/utility-names.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
-    },
-    {
-      "file": "frontend/scripts/verify-architecture.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-architecture.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
-    },
-    {
-      "file": "frontend/scripts/verify-governance.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-governance.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
-    },
-    {
       "file": "frontend/scripts/verify-production-bundle.cjs",
       "kind": "line",
       "text_hash": "24f577f7511c8175830ceafaaec274586d733b348fe728449ad2926171142c73",
       "exception": "3",
       "proof": "构建产物会重命名标识符、保留字符串字面量：production build output pattern 的 import 绑定被压缩为单字母，同文件仍含字面量“数据看板”。LAB_MARKERS 因此只能用字面量（frontend/src/app/main.tsx 的 /components-lab、frontend/src/app/lab/ComponentLab.tsx 的 Component Lab），并在 verify-production-bundle.cjs 校验其仍存在于源码。"
-    },
-    {
-      "file": "frontend/scripts/verify-production-bundle.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-production-bundle.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
     },
     {
       "file": "frontend/scripts/verify-ui-cascade.cjs",
@@ -254,20 +191,6 @@
       "proof": "index.css 在 * {（frontend/src/shared/styles/index.css）与 @layer base之后仍有无层级类规则，如 .ui-button__content > svg、.sr-only；构建产物把工具类收进 @layer utilities（production build output pattern 含 @layer utilities）。按 CSS 级联层语义，无层级声明优先于任何层，故无层级类必须计入覆盖来源。"
     },
     {
-      "file": "frontend/scripts/verify-ui-cascade.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-ui-cascade.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
-    },
-    {
-      "file": "frontend/scripts/verify-ui-guardrails.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-ui-guardrails.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
-    },
-    {
       "file": "frontend/scripts/verify-ui-tokens.cjs",
       "kind": "block",
       "text_hash": "2fb4c1c2e1abeb8a69f230bc73c65a1d8c0469377187b15e09c5e6b2710d06dd",
@@ -280,13 +203,6 @@
       "text_hash": "756766d8c6b31b578ca5d328e2aae88080acbc409244f28836f8dc98daf056e1",
       "exception": "3",
       "proof": "Base UI 在运行时把这三个变量写到 positioner：frontend/node_modules/@base-ui/react/utils/CommonPositionerCssVars.d.ts --available-height、 --anchor-width、 --transform-origin。verify-ui-tokens.cjs 的引用检查据此豁免无法在源码中断言的变量。"
-    },
-    {
-      "file": "frontend/scripts/verify-ui-tokens.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（frontend/scripts/verify-ui-tokens.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
     },
     {
       "file": "frontend/src/env.d.ts",
@@ -321,14 +237,14 @@
       "kind": "line",
       "text_hash": "9c01f53c1144f25600494059a9ec346de1376c239de93cd90b2b683d657d1915",
       "exception": "3",
-      "proof": "@paper-design/shaders 声明 speed=0 会停止 rAF（frontend/node_modules/@paper-design/shaders/dist/shader-mount.js）；BrandMetaballs 在 reduced-motion 下置 speed=0（frontend/src/shared/brand/BrandMetaballs.tsx，监听在 25-35）。"
+      "proof": "@paper-design/shaders 声明 speed=0 会停止 rAF（frontend/node_modules/@paper-design/shaders/dist/shader-mount.js）；BrandMetaballs 在 reduced-motion 下置 speed=0（frontend/src/shared/brand/BrandMetaballs.tsx 的 matchMedia 监听）。"
     },
     {
       "file": "frontend/src/shared/styles/index.css",
       "kind": "block",
       "text_hash": "0b514a483fbb129c7b7e5227325123639b8f3e081d5d40f92a124dda73d8c6b4",
       "exception": "4",
-      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块（ 定义顶层块边界）， 对块内裸绝对长度报错；`.sr-only` 块（index.css）含 1px/-1px 等裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
+      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块(top-level block boundary)， 对块内裸绝对长度报错；`.sr-only` 块（index.css）含 1px/-1px 等裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
     },
     {
       "file": "frontend/src/shared/styles/index.css",
@@ -489,7 +405,7 @@
       "kind": "block",
       "text_hash": "d908f3f007c3247e95bdc93cdd35d3451028d0d7a5699e882ae1c849c5c3fc54",
       "exception": "4",
-      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块（ 定义顶层块边界）， 对块内裸绝对长度报错；`@utility prompt-bar-attachment-remove` 块（index.css）含 `margin-inline-end: -2px` 裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
+      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块(top-level block boundary)， 对块内裸绝对长度报错；`@utility prompt-bar-attachment-remove` 块（index.css）含 `margin-inline-end: -2px` 裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
     },
     {
       "file": "frontend/src/shared/styles/index.css",
@@ -567,13 +483,6 @@
       "text_hash": "7385766aa4b22a3aca50efbd9134ae52e2d63cddc3f4deb5f394c732246eb9c0",
       "exception": "3",
       "proof": "Playwright addInitScript 在 document 创建之后、页面任何脚本运行之前求值（frontend/node_modules/playwright-core/types/types.d.ts），此时解析器尚未产出元素，document.documentElement 可能为 null；app.surfaces.spec.ts 因此在 document 上观察并使用可选链。"
-    },
-    {
-      "file": "scripts/link-issue.cjs",
-      "kind": "shebang",
-      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
-      "exception": "4",
-      "proof": "首行 shebang（scripts/link-issue.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
     }
   ]
 }

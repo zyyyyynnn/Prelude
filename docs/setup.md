@@ -65,6 +65,7 @@ npm --prefix frontend run verify:governance
 npm --prefix frontend run verify:flaky
 npm --prefix frontend run verify:ui
 npm --prefix frontend run verify:tokens
+npm --prefix frontend run verify:comments
 npm --prefix frontend run test:unit
 npm --prefix frontend run test:smoke
 npm --prefix frontend run test:browser-features
