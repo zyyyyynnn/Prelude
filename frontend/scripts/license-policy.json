@@ -342,22 +342,22 @@
       "reason": "Ubuntu GnuTLS runtime package."
     },
     {
-      "component": "pkg:deb/ubuntu/libgssapi-krb5-2@1.22.1-2ubuntu4.1",
+      "component": "pkg:deb/ubuntu/libgssapi-krb5-2@1.22.1-2ubuntu4.3",
       "license": "MIT",
       "reason": "Ubuntu Kerberos runtime package."
     },
     {
-      "component": "pkg:deb/ubuntu/libk5crypto3@1.22.1-2ubuntu4.1",
+      "component": "pkg:deb/ubuntu/libk5crypto3@1.22.1-2ubuntu4.3",
       "license": "MIT",
       "reason": "Ubuntu Kerberos runtime package."
     },
     {
-      "component": "pkg:deb/ubuntu/libkrb5-3@1.22.1-2ubuntu4.1",
+      "component": "pkg:deb/ubuntu/libkrb5-3@1.22.1-2ubuntu4.3",
       "license": "MIT",
       "reason": "Ubuntu Kerberos runtime package."
     },
     {
-      "component": "pkg:deb/ubuntu/libkrb5support0@1.22.1-2ubuntu4.1",
+      "component": "pkg:deb/ubuntu/libkrb5support0@1.22.1-2ubuntu4.3",
       "license": "MIT",
       "reason": "Ubuntu Kerberos runtime package."
     },
