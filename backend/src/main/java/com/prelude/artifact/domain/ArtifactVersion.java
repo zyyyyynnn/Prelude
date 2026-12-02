@@ -4,10 +4,6 @@ import lombok.Value;
 
 import java.time.LocalDateTime;
 
-/**
- * Immutable committed version of an artifact. Publishing new content always
- * creates the next version; existing versions are never updated.
- */
 @Value
 public class ArtifactVersion {
 

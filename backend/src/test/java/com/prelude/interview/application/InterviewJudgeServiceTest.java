@@ -44,7 +44,6 @@ class InterviewJudgeServiceTest {
     private final InterviewAssessmentRepository assessments = mock(InterviewAssessmentRepository.class);
     private final InterviewAssessmentWriter assessmentWriter = new InterviewAssessmentWriter(
         messages, turns, assessments);
-    @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private final InterviewJudgeService service = new InterviewJudgeService(
         messages, llm, new ObjectMapper(), redis, contracts, assessmentWriter);

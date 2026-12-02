@@ -1,10 +1,5 @@
 import type { Page } from '@playwright/test'
 
-/**
- * Anonymous auth bootstrap for tests that render the login surface without the
- * full API harness: the session check resolves as 401 ProblemDetail with the
- * CSRF bootstrap cookie, so no request leaks to the dev proxy target.
- */
 export async function installAnonymousSession(page: Page) {
   await page.route('**/api/auth/oauth/providers', async (route) => {
     await route.fulfill({

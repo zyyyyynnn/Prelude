@@ -2,7 +2,6 @@ import type { ThemePreference } from '@/features/profile'
 
 export type { ThemePreference } from '@/features/profile'
 
-/** Reasoning levels come from the backend capability catalog — never guessed. */
 export type ReasoningLevel = 'AUTO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH' | 'MAX'
 
 export const REASONING_LABELS: Record<ReasoningLevel, string> = {

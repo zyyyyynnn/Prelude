@@ -18,10 +18,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Two writers claiming the one authoritative profile row for an account, against real MySQL.
- * The service must translate the unique-index race into the client-visible revision conflict.
- */
 @EnabledIfEnvironmentVariable(named = "PRELUDE_MYSQL_SMOKE", matches = "true")
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 class ModelProfileConcurrencyTest {

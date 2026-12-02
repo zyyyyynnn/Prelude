@@ -46,12 +46,6 @@ class BackgroundJobPublicationRecoveryTest {
     @MockitoBean
     private RabbitMessageOperations rabbitMessageOperations;
 
-    /**
-     * Resubmission is driven through the predicate overload rather than the global sweep, and
-     * no rows are deleted to make room: the shared test database holds other tests' incomplete
-     * publications, and handing those to this test's mock would turn its call count into noise
-     * while a blanket cleanup would destroy the evidence those tests assert on.
-     */
     @Test
     void failedExternalizationRemainsDurableAndTheSamePublicationCanBeResubmitted() {
         doThrow(new AmqpException("broker unavailable"))

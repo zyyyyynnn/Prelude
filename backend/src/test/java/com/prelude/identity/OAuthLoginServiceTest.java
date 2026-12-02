@@ -81,8 +81,6 @@ class OAuthLoginServiceTest {
         verify(accounts).add(created.capture());
         assertThat(created.getValue().getUsername()).startsWith("github_subject-2");
         assertThat(created.getValue().getPasswordHash()).isNull();
-        // The verified email persists so a later provider with the same verified
-        // address enters discovery + re-auth instead of creating a second account.
         assertThat(created.getValue().getEmail()).isEqualTo("new@example.com");
         ArgumentCaptor<OAuthBinding> binding = ArgumentCaptor.forClass(OAuthBinding.class);
         verify(bindings).add(binding.capture());
@@ -139,7 +137,6 @@ class OAuthLoginServiceTest {
             oauthLoginService.resolveLogin("google", "subject-goog", null, SessionFixtures.sessionAccess(session)),
             "oauth_binding_conflict");
 
-        // The dead intent is cleared and the binding add is attempted before the conflict surfaces.
         assertThat(session.getAttribute(OAuthLoginService.PENDING_ATTRIBUTE)).isNull();
         ArgumentCaptor<OAuthBinding> attempted = ArgumentCaptor.forClass(OAuthBinding.class);
         verify(bindings).add(attempted.capture());

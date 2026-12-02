@@ -63,10 +63,6 @@ class FrameworkLeakageTest {
         .that().resideInAPackage("..application..")
         .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE_FRAMEWORKS);
 
-    /**
-     * Package rules miss module-root beans, so service and component stereotypes apply the
-     * same persistence ban to every use case outside infrastructure and web adapters.
-     */
     @ArchTest
     static final ArchRule SERVICE_BEANS_STAY_PERSISTENCE_FREE = noClasses()
         .that().areAnnotatedWith("org.springframework.stereotype.Service")
@@ -79,10 +75,6 @@ class FrameworkLeakageTest {
         .that().resideInAPackage("..api..")
         .should().dependOnClassesThat().resideInAnyPackage(WEB_FRAMEWORKS);
 
-    /**
-     * Use cases stay transport-neutral: they cannot name multipart uploads, HTTP sessions,
-     * SSE emitters, or WebSocket transport types.
-     */
     @ArchTest
     static final ArchRule APPLICATION_STAYS_TRANSPORT_FREE = noClasses()
         .that().resideInAPackage("..application..")

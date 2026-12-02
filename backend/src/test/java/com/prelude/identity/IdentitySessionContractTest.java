@@ -149,7 +149,6 @@ class IdentitySessionContractTest {
             updated.getResponse().getContentAsString(), "$.data.revision").toString());
         assertThat(nextRevision).isEqualTo(revision + 1);
 
-        // Duplicate operationId replays the authoritative projection without a new mutation.
         mockMvc.perform(put("/api/user/profile")
                 .cookie(auth)
                 .header("X-XSRF-TOKEN", csrfToken)

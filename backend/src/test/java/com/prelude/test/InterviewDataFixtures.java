@@ -8,13 +8,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 
-/**
- * Rows a MySQL-backed interview test needs before it can assert anything: a resume, a position,
- * a frozen model snapshot and a session in progress on top of them.
- *
- * <p>The session has required account, resume, position, profile, and snapshot dependencies;
- * centralizing them keeps lifecycle tests independent of unrelated fixture setup.
- */
 public final class InterviewDataFixtures {
 
     private InterviewDataFixtures() {

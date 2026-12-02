@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/** A selectable card in a small mutually exclusive set: the option's own preview, a
- *  title and a note. The `radiogroup` wrapper belongs to the list that owns the options. */
 export function OptionCard({
   checked,
   onSelect,

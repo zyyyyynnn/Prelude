@@ -1,9 +1,5 @@
 import type { ReportStageName } from './types'
 
-/** Every word the report surface paints. The document's structure is data-driven, but
- *  its section titles are not, so they arrive here instead of being baked into the
- *  markup: the product renders with `reportCopy`, and the component gallery renders the
- *  same components with role labels. One owner for the JSX, one place for the vocabulary. */
 export type ReportCopy = {
   eyebrow: string
   title: string

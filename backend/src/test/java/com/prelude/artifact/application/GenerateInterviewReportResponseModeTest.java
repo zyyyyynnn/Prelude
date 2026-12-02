@@ -105,7 +105,6 @@ class GenerateInterviewReportResponseModeTest {
         new GenerateInterviewReport(
             new ObjectMapper(), reportPort, llmPort, parser, assembler).execute(42L, 7L);
 
-        @SuppressWarnings("unchecked")
         ArgumentCaptor<List<InterviewMessageSnapshot>> messageCaptor = ArgumentCaptor.forClass(List.class);
         verify(assembler).assemble(any(), any(), messageCaptor.capture(), any());
         assertThat(messageCaptor.getValue()).extracting(InterviewMessageSnapshot::score)

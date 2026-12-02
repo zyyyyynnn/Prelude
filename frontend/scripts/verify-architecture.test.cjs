@@ -58,11 +58,6 @@ test('allows application composition, public feature imports and internal import
   assert.equal(result.status, 0, result.stderr)
 })
 
-/* The exemption above is granted by the entry's registration, so it has to be the
-   registration that decides. Same tree, one file the entry does not name: the deep
-   import must now be refused. Without this pair the test above would pass just as
-   well with the rule deleted, because a surface that exports nothing cannot be
-   violated. */
 test('refuses a composition-root deep import when the entry does not register it', () => {
   const result = verify({
     'app/shell.ts': "const panel = import('@/features/resume/ResumeRow')",
@@ -92,8 +87,6 @@ test('rejects reverse dynamic dependencies and direct cn imports', () => {
   }
 })
 
-/* The feature entry is the public surface, so two things have to hold: nothing is defined
-   there, and nothing is exported there that no outsider reads. */
 test('rejects implementation and wildcard re-export in a feature entry', () => {
   for (const source of [
     "export const fetchThing = () => 1\nexport { Thing } from './Thing'",
@@ -139,8 +132,6 @@ test('accepts a design-system import taken through the surface', () => {
   assert.equal(result.status, 0, result.stderr)
 })
 
-/* A design system with no entry is the whole defect this rule guards, so the absence has to
-   be a violation rather than a silent skip. */
 test('rejects a design system that has no public surface at all', () => {
   const result = verify({
     'shared/ui/button.tsx': 'export const Button = 1',
@@ -150,8 +141,6 @@ test('rejects a design system that has no public surface at all', () => {
   assert.match(result.stderr, /shared\/ui has no index.ts/)
 })
 
-/* Siblings reach each other directly; the ban is on outsiders. `Icon` stays out of the barrel
-   because only `Button` consumes it — that is the same rule the surface itself is held to. */
 test('allows a design-system file to import its own sibling', () => {
   const result = verify({
     'shared/ui/index.ts': "export { Button } from './button'",
@@ -193,8 +182,6 @@ test('rejects a lab deep import even when the feature entry registers it', () =>
   assert.match(result.stderr, /imports @\/features\/interview\/InterviewPage/)
 })
 
-/* The composition root may name a route module directly — that is what keeps a route out of
-   the entry chunk — but only one the surface's own entry registers. */
 test('allows the composition root to load a route module the entry registers', () => {
   const result = verify({
     'features/settings/index.ts': "export { SettingsProvider } from './SettingsModal'",
@@ -216,8 +203,6 @@ test('rejects a composition-root import of a file the entry does not register', 
   assert.match(result.stderr, /or register SecretPanel in features\/settings\/index\.ts/)
 })
 
-/* A feature reading a neighbour's file is the coupling the entry exists to prevent, registered
-   in the entry or not: the exemption is about how a route loads, not about who may couple. */
 test('rejects a feature import of a neighbour file even when registered', () => {
   const result = verify({
     'features/settings/index.ts': "export { SettingsProvider } from './SettingsModal'",
@@ -231,9 +216,6 @@ test('rejects a feature import of a neighbour file even when registered', () => 
   )
 })
 
-/* The rule is about the surface, not the keyword: naming a file through `import()` bypasses the
-   entry exactly as `from` does. The first version of this scan matched the literal text
-   `from '@/…'` and therefore read the router's lazy pages as clean. */
 test('rejects a dynamic import that names a file inside a surface', () => {
   const result = verify({
     'features/settings/index.ts': "export { SettingsProvider } from './SettingsModal'",
@@ -266,10 +248,6 @@ test('counts aliased static imports by their exported name', () => {
   assert.equal(result.status, 0, result.stderr)
 })
 
-/* A template span's literal part is as much a claim about the product as a string literal.
-   This source used to be read through `ts.isTemplateLiteralLiteralPart`, which is not a
-   function in the TypeScript API — the optional call made the third claimed source silently
-   absent rather than failing. */
 test('rejects shared vocabulary carried by a substituted template literal', () => {
   const result = verify({
     'features/report/Thing.ts': 'export const Thing = 1',
@@ -282,9 +260,6 @@ test('rejects shared vocabulary carried by a substituted template literal', () =
   assert.match(result.stderr, /shared\/ui\/label\.tsx: names the feature "report\/"/)
 })
 
-/* Importing a glyph is free; rendering it is what bypasses the box token, the inherited
-   colour and the decorative `aria-hidden`. The attribute position is the easy miss — a bare
-   glyph there is invisible to a scan that only looks at element children. */
 test('rejects a glyph rendered without the Icon wrapper', () => {
   const result = verify({
     'app/shell.tsx':

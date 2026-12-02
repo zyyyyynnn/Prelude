@@ -101,7 +101,6 @@ export function PromptBarActions({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 items-center gap-xs">{children}</div>
 }
 
-/** A read-only fact pinned into the prompt bar's control row, e.g. the frozen model. */
 export function PromptBarFact({ label, icon }: { label: string; icon: ReactNode }) {
   return (
     <IconTooltip label={label}>
@@ -136,9 +135,6 @@ export function PromptBarModelTrigger({
   )
 }
 
-/** A pressed toggle chip that the caller labels. Matching is either on or absent — there is
- *  no off state — so the control only renders while it is on, and pressing it turns the
- *  option off. The wording comes from the caller: `shared/ui` names no business concept. */
 export function PromptBarToggle({ label, onDisable }: { label: string; onDisable: () => void }) {
   return (
     <button
@@ -153,10 +149,6 @@ export function PromptBarToggle({ label, onDisable }: { label: string; onDisable
   )
 }
 
-/** A context file the interview is grounded in. The remove box only appears for
- *  editable context, so a locked turn renders the same chip without it. Both the glyph and
- *  the kind's word come from the caller: `shared/ui` names no business concept, so what a
- *  resume or a position is called — and what it looks like — is the feature's to say. */
 export function ContextAttachment({
   label,
   icon,
@@ -192,10 +184,6 @@ export function ContextAttachment({
 
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'speaking'
 
-/** The microphone's own level, drawn as bars inside the hold control. The analyser runs
- *  its own frame loop and writes one custom property, so a live meter never costs a React
- *  render; with no stream, or a browser that refuses the graph, the bars hold their floor
- *  and the control still reads as recording. */
 export function VoiceLevelMeter({ stream }: { stream: MediaStream | null }) {
   const root = useRef<HTMLSpanElement>(null)
 

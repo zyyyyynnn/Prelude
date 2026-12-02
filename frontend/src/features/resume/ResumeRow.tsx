@@ -4,8 +4,6 @@ import { Button, Icon } from '@/shared/ui'
 
 const timestamp = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 
-/** One entry of the resume library: the parsed file, how many sessions used it, and
- *  the delete action. Deletion is blocked while the resume backs a live session. */
 export function ResumeRow({
   resume,
   pending = false,

@@ -55,7 +55,6 @@ export function buildLlmPayload(draft: LlmConfigPayload, custom: boolean): LlmCo
   }
 }
 
-/** Switching provider keeps the untouched fields and clears everything provider-specific. */
 export function createProviderDraft(current: LlmConfigPayload, provider: string): LlmConfigPayload {
   return {
     ...current,

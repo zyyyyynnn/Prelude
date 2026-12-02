@@ -1,23 +1,4 @@
-#!/usr/bin/env node
 'use strict'
-
-/**
- * Cascade-collision gate.
- *
- * Tailwind puts custom @utility blocks and core atoms into one utilities layer whose
- * relative order is not derivable from source order, and any unlayered class in
- * src/shared/styles/index.css outranks the whole layer. Combining two classes that
- * claim the same property on one element therefore resolves by luck.
- *
- * This gate reads the built stylesheet (the only place the real order exists) and
- * reports every call site that does it, so overlaps get removed by making the
- * utilities orthogonal instead of by betting on sort order.
- *
- * It also reports a core atom that an unlayered class on the same element always
- * beats: the winner is predictable, but the atom is dead and the page never gets
- * what the call site asked for. Both checks see through `cn(base, className)`, so a
- * class a component injects behind the caller's back counts too.
- */
 
 const fs = require('node:fs')
 const path = require('node:path')
@@ -40,7 +21,6 @@ if (cssFiles.length === 0) {
   process.exit(1)
 }
 
-// Ensure emitted CSS is at least as fresh as source stylesheet to prevent false-green checks on stale dist
 const distCssMtime = Math.max(
   ...cssFiles.map((file) => fs.statSync(path.join(distDir, file)).mtimeMs),
 )
@@ -65,7 +45,6 @@ const unlayeredClasses = new Set(
   ].map((m) => m[1]),
 )
 
-// ---------- parse emitted rules: class -> declared properties + global order
 const classRules = new Map()
 let order = 0
 for (const file of fs.readdirSync(distDir).filter((name) => name.endsWith('.css'))) {
@@ -77,8 +56,6 @@ for (const file of fs.readdirSync(distDir).filter((name) => name.endsWith('.css'
     const declarations = match[2]
     if (!selector || !declarations.trim()) continue
     if (/^@/.test(selector)) continue
-    // Only a single compound selector describes what this class itself declares;
-    // `.foo li` or `.foo .bar` belongs to a descendant and must not be attributed to `foo`.
     if (/[,\s>+~]/.test(selector)) continue
     // Tailwind escapes the shorthand atoms it emits (`max-w-\(--token\)`), so the
     // selector name is unescaped back to the class a call site actually writes.
@@ -95,7 +72,6 @@ for (const file of fs.readdirSync(distDir).filter((name) => name.endsWith('.css'
   }
 }
 
-// ---------- shorthand expansion so `margin` really collides with `margin-top`
 const SHORTHANDS = {
   margin: [
     'margin',
@@ -190,9 +166,6 @@ const SHORTHANDS = {
     'inset-block-start',
     'inset-block-end',
   ],
-  // Logical and physical axes are the same property, but `width` and `min-width`
-  // are not: grouping them together would report `max-w-full` written next to
-  // `min-inline-size` as a clash.
   inlineSize: ['width', 'inline-size'],
   blockSize: ['height', 'block-size'],
   minInlineSize: ['min-width', 'min-inline-size'],
@@ -212,7 +185,6 @@ for (const group of Object.values(SHORTHANDS)) {
 }
 const affects = (property) => EXPANSIONS[property] ?? new Set([property])
 
-// ---------- walk sources for class lists written on one element
 function walk(directory, out = []) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const target = path.join(directory, entry.name)
@@ -227,13 +199,6 @@ const reported = new Set()
 const isCoreAtom = (name) => !registeredUtilities.has(name) && !unlayeredClasses.has(name)
 const isUtility = (name) => registeredUtilities.has(name) && !unlayeredClasses.has(name)
 
-/**
- * Inspect one element's effective class set for the two ways it can go wrong:
- *  - ordering bet: a registered utility meets a core atom or an unlayered class on
- *    the same property, and the winner is not derivable from source order;
- *  - dead atom: an unlayered class always beats the utilities layer, so an atom
- *    written beside it asks for something the page never gets.
- */
 function inspect(classes, source, line, note = '') {
   const claims = []
   for (const name of classes) {
@@ -248,8 +213,6 @@ function inspect(classes, source, line, note = '') {
         affects(b.property).has(property),
       )
       if (!overlaps) continue
-      // utility + its own variant (`base` then `base-…`) is the one sanctioned
-      // override, and it resolves deterministically inside the utilities layer.
       if (
         (isUtility(a.name) && b.name.startsWith(`${a.name}-`)) ||
         (isUtility(b.name) && a.name.startsWith(`${b.name}-`))
@@ -262,7 +225,6 @@ function inspect(classes, source, line, note = '') {
           : unlayeredClasses.has(b.name) && isCoreAtom(a.name)
             ? { claim: b, other: a }
             : null
-      // Two unlayered index.css classes resolve by source order inside one block.
       if (!owner && !isUtility(a.name) && !isUtility(b.name)) continue
       const pair = [a.property, b.property].sort().join('/')
       const key = `${source}:${line}:${note}:${[a.name, b.name].sort().join('+')}:${pair}`
@@ -293,10 +255,6 @@ for (const file of walk(path.join(root, 'src'))) {
   })
 }
 
-// ---------- classes a component injects around the caller's className
-// `cn('rose-three-loader', className)` is invisible to the call site, so a `size-*`
-// written there can be beaten by a class the author never sees. Resolve the merge,
-// then run the same inspection over the effective set.
 function callerMergedBases(text) {
   const map = new Map()
   const functions = [...text.matchAll(/^export function (\w+)/gm)].map((m) => ({
@@ -353,8 +311,6 @@ for (const file of sourceFiles) {
   const source = path.relative(root, file).replaceAll('\\', '/')
   for (const [name, bases] of components) {
     for (const element of text.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'g'))) {
-      // A nested element in an attribute slot (`trigger={<button …/>}`) belongs to a
-      // different element; its classes are covered by the literal scan instead.
       if (element[1].includes('<')) continue
       const written = element[1].match(/className=['"]([^'"]+)['"]/)
       if (!written) continue

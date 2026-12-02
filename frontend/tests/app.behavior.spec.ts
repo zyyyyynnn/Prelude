@@ -1231,8 +1231,6 @@ test('@smoke releases voice resources and returns to text mode after a terminal 
   await openVoiceSession(page)
   const talk = page.locator('.ui-button--hold')
   await talk.dispatchEvent('pointerdown')
-  /* Held: the meter replaces the words inside the same box, so the control keeps its
-     name and its width and only the state moves. */
   await expect(talk).toHaveAccessibleName('松开结束录音')
   await expect(talk.locator('.voice-meter')).toBeVisible()
   await expect(talk.locator('.ui-button__label')).toHaveCSS('opacity', '0')
@@ -1273,8 +1271,6 @@ test('@smoke keeps a voice transcript in the composer until the candidate sends 
   await pushVoiceFrame(page, { type: 'status', status: 'transcript_ready' })
   await pushVoiceFrame(page, { type: 'user_text', text: '我会用支付单号作为幂等键。' })
 
-  /* What the microphone heard is a draft: it lands in the text box and stays there, so a
-     mis-transcription can be fixed before it becomes an interview answer. */
   await expect(page.getByLabel('面试回答')).toHaveValue('我会用支付单号作为幂等键。')
   await expect(
     page.locator('.message-bubble-body', { hasText: '我会用支付单号作为幂等键。' }),
@@ -1936,9 +1932,6 @@ test('@smoke renders structured reports without resume mutation controls', async
     '深度追问',
   )
 
-  /* The question review is a second carousel on the same page with its own index state, so
-     the stage one passing says nothing about it. This report carries a single review, which
-     is the case that matters: both ends of the rail have to be spent at once. */
   const reviewNavigation = page.getByRole('group', { name: '逐题复盘导航' })
   await expect(reviewNavigation).toContainText('1 / 1')
   await expect(page.locator('[data-slot="question-review"]')).toHaveCount(1)
@@ -2134,10 +2127,6 @@ async function selectContext(page: Page, menuLabel: string, option: string) {
   await page.getByRole('menuitemradio', { name: option }).click()
 }
 
-/* The generating state is what a candidate stares at after 结束面试, and until now nothing
-   in the product rendered it under test — only the gallery's frozen copy did. A session that
-   is 'generating' with no report yet is the whole difference between that surface and the
-   report, so it is worth locking on its own. */
 test('@smoke shows the generating surface while a finished session waits for its report', async ({
   page,
 }) => {
@@ -2165,9 +2154,7 @@ test('@smoke shows the generating surface while a finished session waits for its
   await expect(card.getByRole('heading', { name: 'AI 评估报告生成中…' })).toBeVisible()
   await expect(card.locator('[data-slot="rose-three-loader"]')).toBeVisible()
   await expect(card.locator('.generating-progress-track')).toHaveCount(0)
-  // The composer and the report are both absent: this surface replaces them entirely.
   await expect(page.locator('[data-slot="prompt-bar-surface"]')).toHaveCount(0)
   await expect(page.locator('[data-slot="workspace-report"]')).toHaveCount(0)
-  // The card is centred on a plain sheet by its owner, not by the page improvising.
   await expect(page.locator('.generating-card')).toBeInViewport()
 })

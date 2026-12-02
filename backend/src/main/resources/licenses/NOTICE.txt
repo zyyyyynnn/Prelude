@@ -11,7 +11,7 @@ Components:
 - base-passwd@3.6.8 — GPL-2.0-only; Public-Domain — pkg:deb/ubuntu/base-passwd@3.6.8
 - bash@5.3-2ubuntu1 — BSD-4-Clause-UC; GFDL-1.3-only; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; Latex2e; GFDL-NIV-1.3 — pkg:deb/ubuntu/bash@5.3-2ubuntu1
 - bsdutils@1:2.41.3-3ubuntu2.2 — BSD-2-Clause; BSD-3-Clause; BSD-4-Clause; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; ISC; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; BSLA; Expat; Public-Domain — pkg:deb/ubuntu/bsdutils@1:2.41.3-3ubuntu2.2
-- ca-certificates@20260816ubuntu0.26.04.2 — GPL-2.0-only; GPL-2.0-or-later; MPL-2.0 — pkg:deb/ubuntu/ca-certificates@20260816ubuntu0.26.04.2
+- ca-certificates@20261130ubuntu0.26.04.1 — GPL-2.0-only; GPL-2.0-or-later; MPL-2.0 — pkg:deb/ubuntu/ca-certificates@20261130ubuntu0.26.04.1
 - coreutils-from-uutils@0.0.0~ubuntu25 — GPL-3.0-only — pkg:deb/ubuntu/coreutils-from-uutils@0.0.0~ubuntu25
 - coreutils@9.5-1ubuntu2+0.0.0~ubuntu25 — GPL-3.0-only — pkg:deb/ubuntu/coreutils@9.5-1ubuntu2+0.0.0~ubuntu25
 - curl@8.18.0-1ubuntu2.8 — BSD-4-Clause-UC; FSFUL; FSFULLR; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-or-later; ISC; OLDAP-2.8; X11; curl — pkg:deb/ubuntu/curl@8.18.0-1ubuntu2.8
@@ -58,7 +58,7 @@ Components:
 - libcurl4t64@8.18.0-1ubuntu2.8 — BSD-4-Clause-UC; FSFUL; FSFULLR; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-or-later; ISC; OLDAP-2.8; X11; curl — pkg:deb/ubuntu/libcurl4t64@8.18.0-1ubuntu2.8
 - libdb5.3t64@5.3.28+dfsg2-10ubuntu1 — BSD-3-Clause; GPL-3.0-only; MS-PL; Sleepycat; X11; Zlib; Artistic-1.0; BSD-3-clause-fjord; MIT-old — pkg:deb/ubuntu/libdb5.3t64@5.3.28+dfsg2-10ubuntu1
 - libdebconfclient0@0.280ubuntu1 — BSD-2-Clause; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/libdebconfclient0@0.280ubuntu1
-- libexpat1@2.7.4-1ubuntu0.2 — MIT — pkg:deb/ubuntu/libexpat1@2.7.4-1ubuntu0.2
+- libexpat1@2.7.4-1ubuntu0.4 — MIT — pkg:deb/ubuntu/libexpat1@2.7.4-1ubuntu0.4
 - libext2fs2t64@1.47.2-3ubuntu4 — 0BSD; Apache-2.0; BSD-3-Clause; GPL-2.0-only; GPL-2.0-or-later; ISC; Kazlib; LGPL-2.0-only; Latex2e; BSD-3-Clause-Variant; BSD-4-Clause-CMU; Expat — pkg:deb/ubuntu/libext2fs2t64@1.47.2-3ubuntu4
 - libffi8@3.5.2-4 — GPL-2.0-or-later; GPL-3.0-or-later; MPL-1.1; X11; Expat; Public-Domain — pkg:deb/ubuntu/libffi8@3.5.2-4
 - libfontconfig1@2.17.1-3ubuntu1 — HPND-sell-variant — pkg:deb/ubuntu/libfontconfig1@2.17.1-3ubuntu1
@@ -68,13 +68,13 @@ Components:
 - libgmp10@2:6.3.0+dfsg-5ubuntu2 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; LGPL-3.0-only; LGPL-3.0-or-later — pkg:deb/ubuntu/libgmp10@2:6.3.0+dfsg-5ubuntu2
 - libgnutls30t64@3.8.12-2ubuntu1.1 — LGPL-3.0-or-later — pkg:deb/ubuntu/libgnutls30t64@3.8.12-2ubuntu1.1
 - libgpg-error0@1.58-2 — BSD-3-Clause; GPL-3.0-only; GPL-3.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; g10-permissive — pkg:deb/ubuntu/libgpg-error0@1.58-2
-- libgssapi-krb5-2@1.22.1-2ubuntu4.1 — MIT — pkg:deb/ubuntu/libgssapi-krb5-2@1.22.1-2ubuntu4.1
+- libgssapi-krb5-2@1.22.1-2ubuntu4.3 — MIT — pkg:deb/ubuntu/libgssapi-krb5-2@1.22.1-2ubuntu4.3
 - libhogweed6t64@3.10.2-1 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-or-later; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-3.0-or-later; Expat; GAP; Public-Domain — pkg:deb/ubuntu/libhogweed6t64@3.10.2-1
 - libidn2-0@2.3.8-4build1 — FSFAP; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; Expat; Unicode — pkg:deb/ubuntu/libidn2-0@2.3.8-4build1
-- libk5crypto3@1.22.1-2ubuntu4.1 — MIT — pkg:deb/ubuntu/libk5crypto3@1.22.1-2ubuntu4.1
+- libk5crypto3@1.22.1-2ubuntu4.3 — MIT — pkg:deb/ubuntu/libk5crypto3@1.22.1-2ubuntu4.3
 - libkeyutils1@1.6.3-6ubuntu3 — GPL-2.0-only; GPL-2.0-or-later; LGPL-2.0-only; LGPL-2.0-or-later — pkg:deb/ubuntu/libkeyutils1@1.6.3-6ubuntu3
-- libkrb5-3@1.22.1-2ubuntu4.1 — MIT — pkg:deb/ubuntu/libkrb5-3@1.22.1-2ubuntu4.1
-- libkrb5support0@1.22.1-2ubuntu4.1 — MIT — pkg:deb/ubuntu/libkrb5support0@1.22.1-2ubuntu4.1
+- libkrb5-3@1.22.1-2ubuntu4.3 — MIT — pkg:deb/ubuntu/libkrb5-3@1.22.1-2ubuntu4.3
+- libkrb5support0@1.22.1-2ubuntu4.3 — MIT — pkg:deb/ubuntu/libkrb5support0@1.22.1-2ubuntu4.3
 - libksba8@1.6.7-2build1 — LGPL-3.0-or-later — pkg:deb/ubuntu/libksba8@1.6.7-2build1
 - libldap-common@2.6.10+dfsg-1ubuntu5 — BSD-3-Clause; Beerware; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; BSD-3-clause-California; BSD-3-clause-variant; BSD-4-clause-California; Expat; Expat-ISC; Expat-UNM; F5; FSF-unlimited; JCG; MIT-XC; NeoSoft-permissive; OpenLDAP-2.8; UMich; Public-Domain — pkg:deb/ubuntu/libldap-common@2.6.10+dfsg-1ubuntu5
 - libldap2@2.6.10+dfsg-1ubuntu5 — BSD-3-Clause; Beerware; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; BSD-3-clause-California; BSD-3-clause-variant; BSD-4-clause-California; Expat; Expat-ISC; Expat-UNM; F5; FSF-unlimited; JCG; MIT-XC; NeoSoft-permissive; OpenLDAP-2.8; UMich; Public-Domain — pkg:deb/ubuntu/libldap2@2.6.10+dfsg-1ubuntu5
@@ -97,15 +97,15 @@ Components:
 - libpsl5t64@0.21.2-1.1build2 — MIT — pkg:deb/ubuntu/libpsl5t64@0.21.2-1.1build2
 - libreadline8t64@8.3-4 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; GFDL-NIV-1.3+; ISC-no-attribution — pkg:deb/ubuntu/libreadline8t64@8.3-4
 - librtmp1@2.4+20151223.gitfa8646d.1-3 — GPL-2.0-only; GPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/librtmp1@2.4+20151223.gitfa8646d.1-3
-- libsasl2-2@2.1.28+dfsg1-9ubuntu3 — BSD-2-Clause; BSD-3-Clause-Attribution; BSD-3-Clause; BSD-4-Clause-UC; FSFULLR; GPL-3.0-only; GPL-3.0-or-later; MIT-CMU; RSA-MD; BSD-2.2-clause; BSD-3-clause-JANET; BSD-3-clause-PADL; IBM-as-is; MIT-Export; MIT-OpenVision; OpenLDAP — pkg:deb/ubuntu/libsasl2-2@2.1.28+dfsg1-9ubuntu3
-- libsasl2-modules-db@2.1.28+dfsg1-9ubuntu3 — BSD-2-Clause; BSD-3-Clause-Attribution; BSD-3-Clause; BSD-4-Clause-UC; FSFULLR; GPL-3.0-only; GPL-3.0-or-later; MIT-CMU; RSA-MD; BSD-2.2-clause; BSD-3-clause-JANET; BSD-3-clause-PADL; IBM-as-is; MIT-Export; MIT-OpenVision; OpenLDAP — pkg:deb/ubuntu/libsasl2-modules-db@2.1.28+dfsg1-9ubuntu3
+- libsasl2-2@2.1.28+dfsg1-9ubuntu3.1 — BSD-2-Clause; BSD-3-Clause-Attribution; BSD-3-Clause; BSD-4-Clause-UC; FSFULLR; GPL-3.0-only; GPL-3.0-or-later; MIT-CMU; RSA-MD; BSD-2.2-clause; BSD-3-clause-JANET; BSD-3-clause-PADL; IBM-as-is; MIT-Export; MIT-OpenVision; OpenLDAP — pkg:deb/ubuntu/libsasl2-2@2.1.28+dfsg1-9ubuntu3.1
+- libsasl2-modules-db@2.1.28+dfsg1-9ubuntu3.1 — BSD-2-Clause; BSD-3-Clause-Attribution; BSD-3-Clause; BSD-4-Clause-UC; FSFULLR; GPL-3.0-only; GPL-3.0-or-later; MIT-CMU; RSA-MD; BSD-2.2-clause; BSD-3-clause-JANET; BSD-3-clause-PADL; IBM-as-is; MIT-Export; MIT-OpenVision; OpenLDAP — pkg:deb/ubuntu/libsasl2-modules-db@2.1.28+dfsg1-9ubuntu3.1
 - libseccomp2@2.6.0-2ubuntu5 — LGPL-2.1-only — pkg:deb/ubuntu/libseccomp2@2.6.0-2ubuntu5
 - libselinux1@3.9-4build1 — GPL-2.0-only; Public-Domain — pkg:deb/ubuntu/libselinux1@3.9-4build1
 - libsemanage-common@3.9-1build1 — GPL-2.0-only; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/libsemanage-common@3.9-1build1
 - libsemanage2@3.9-1build1 — GPL-2.0-only; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/libsemanage2@3.9-1build1
 - libsepol2@3.9-2 — GPL-2.0-only; GPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; Zlib — pkg:deb/ubuntu/libsepol2@3.9-2
 - libsmartcols1@2.41.3-3ubuntu2.2 — BSD-2-Clause; BSD-3-Clause; BSD-4-Clause; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; ISC; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; BSLA; Expat; Public-Domain — pkg:deb/ubuntu/libsmartcols1@2.41.3-3ubuntu2.2
-- libsqlite3-0@3.46.1-9ubuntu0.3 — GPL-2.0-only; GPL-2.0-or-later; Public-Domain — pkg:deb/ubuntu/libsqlite3-0@3.46.1-9ubuntu0.3
+- libsqlite3-0@3.46.1-9ubuntu0.5 — GPL-2.0-only; GPL-2.0-or-later; Public-Domain — pkg:deb/ubuntu/libsqlite3-0@3.46.1-9ubuntu0.5
 - libss2@1.47.2-3ubuntu4 — 0BSD; Apache-2.0; BSD-3-Clause; GPL-2.0-only; GPL-2.0-or-later; ISC; Kazlib; LGPL-2.0-only; Latex2e; BSD-3-Clause-Variant; BSD-4-Clause-CMU; Expat — pkg:deb/ubuntu/libss2@1.47.2-3ubuntu4
 - libssh2-1t64@1.11.1-1ubuntu0.26.04.4 — ISC; BSD-3-Clause — pkg:deb/ubuntu/libssh2-1t64@1.11.1-1ubuntu0.26.04.4
 - libssl3t64@3.5.5-1ubuntu3.7 — Apache-2.0; GPL-1.0-only; GPL-1.0-or-later; Artistic-1.0 — pkg:deb/ubuntu/libssl3t64@3.5.5-1ubuntu3.7
@@ -131,7 +131,7 @@ Components:
 - p11-kit-modules@0.26.2-2 — Apache-2.0; BSD-3-Clause; FSFAP; FSFULLR; GPL-2.0-or-later; GPL-3.0-or-later; ISC; LGPL-2.1-only; LGPL-2.1-or-later; X11; customFSFULLRWD — pkg:deb/ubuntu/p11-kit-modules@0.26.2-2
 - p11-kit@0.26.2-2 — Apache-2.0; BSD-3-Clause; FSFAP; FSFULLR; GPL-2.0-or-later; GPL-3.0-or-later; ISC; LGPL-2.1-only; LGPL-2.1-or-later; X11; customFSFULLRWD — pkg:deb/ubuntu/p11-kit@0.26.2-2
 - passwd@1:4.17.4-2ubuntu3 — BSD-3-Clause; GPL-1.0-only; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/passwd@1:4.17.4-2ubuntu3
-- perl-base@5.40.1-7ubuntu0.3 — Artistic-1.0; Artistic-2.0; Artistic-dist; BSD-3-Clause; BSD-3-clause-GENERIC; BSD-3-clause-with-weird-numbering; BSD-4-clause-POWERDOG; BZIP; DONT-CHANGE-THE-GPL; Expat; FSFAP; GPL-1.0-only; GPL-1.0-or-later; GPL-2.0-only; GPL-2.0-or-later; GPL-3+-WITH-BISON-EXCEPTION; LGPL-2.1-only; REGCOMP; Public-Domain; TEXT-TABS; Unicode; Zlib — pkg:deb/ubuntu/perl-base@5.40.1-7ubuntu0.3
+- perl-base@5.40.1-7ubuntu0.4 — Artistic-1.0; Artistic-2.0; Artistic-dist; BSD-3-Clause; BSD-3-clause-GENERIC; BSD-3-clause-with-weird-numbering; BSD-4-clause-POWERDOG; BZIP; DONT-CHANGE-THE-GPL; Expat; FSFAP; GPL-1.0-only; GPL-1.0-or-later; GPL-2.0-only; GPL-2.0-or-later; GPL-3+-WITH-BISON-EXCEPTION; LGPL-2.1-only; REGCOMP; Public-Domain; TEXT-TABS; Unicode; Zlib — pkg:deb/ubuntu/perl-base@5.40.1-7ubuntu0.4
 - pinentry-curses@1.3.2-3ubuntu1 — GPL-2.0-only; GPL-2.0-or-later; LGPL-3.0-only; LGPL-3.0-or-later; X11 — pkg:deb/ubuntu/pinentry-curses@1.3.2-3ubuntu1
 - procps@2:4.0.4-9ubuntu1 — GPL-2.0-only; GPL-2.0-or-later; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/procps@2:4.0.4-9ubuntu1
 - readline-common@8.3-4 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; GFDL-NIV-1.3+; ISC-no-attribution — pkg:deb/ubuntu/readline-common@8.3-4
@@ -140,7 +140,7 @@ Components:
 - sensible-utils@0.0.26build1 — GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/sensible-utils@0.0.26build1
 - sysvinit-utils@3.15-5ubuntu1 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/sysvinit-utils@3.15-5ubuntu1
 - tar@1.35+dfsg-4ubuntu0.4 — GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later — pkg:deb/ubuntu/tar@1.35+dfsg-4ubuntu0.4
-- tzdata@2026e-0ubuntu0.26.04.1 — ICU; Public-Domain — pkg:deb/ubuntu/tzdata@2026e-0ubuntu0.26.04.1
+- tzdata@2026f-0ubuntu0.26.04.1 — ICU; Public-Domain — pkg:deb/ubuntu/tzdata@2026f-0ubuntu0.26.04.1
 - ubuntu-keyring@2023.11.28.1build1 — GPL-2.0-or-later — pkg:deb/ubuntu/ubuntu-keyring@2023.11.28.1build1
 - util-linux@2.41.3-3ubuntu2.2 — BSD-2-Clause; BSD-3-Clause; BSD-4-Clause; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; ISC; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; BSLA; Expat; Public-Domain — pkg:deb/ubuntu/util-linux@2.41.3-3ubuntu2.2
 - wget@1.25.0-2ubuntu4.4 — GPL-3.0-or-later — pkg:deb/ubuntu/wget@1.25.0-2ubuntu4.4

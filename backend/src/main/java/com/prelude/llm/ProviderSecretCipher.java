@@ -12,10 +12,6 @@ import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * AES-GCM secret cipher for BYOK provider credentials. Plaintext keys never
- * reach the database, logs, exceptions or ProblemDetails.
- */
 @Component
 public class ProviderSecretCipher {
 

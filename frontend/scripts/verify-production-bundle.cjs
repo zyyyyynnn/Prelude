@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict'
 
 const fs = require('node:fs')
@@ -22,7 +21,6 @@ const LAB_MARKERS = [
   { text: 'Component Lab', source: 'app/lab/ComponentLab.tsx' },
 ]
 
-// Missing source markers make the scan vacuous, so renames must fail the gate.
 for (const marker of LAB_MARKERS) {
   const sourceFile = path.join(src, marker.source)
   if (!fs.existsSync(sourceFile)) {

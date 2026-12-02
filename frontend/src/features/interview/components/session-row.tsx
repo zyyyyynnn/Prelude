@@ -4,8 +4,6 @@ import { RiDeleteBinLine, RiPushpinFill, RiPushpinLine } from '@remixicon/react'
 
 export type SessionRowState = 'idle' | 'active' | 'loading' | 'error'
 
-/** One row of the session list: open the session, pin it, or delete it. Idle actions leave
- *  the tab order; focusing the row reveals them for keyboard and pointer use. */
 export function SessionRow({
   name,
   state = 'idle',

@@ -6,11 +6,6 @@ const CARD_STACK = {
   lg: 'gap-lg',
 } as const
 
-/**
- * The elevated card: the one surface that sits on the workspace background. Panel renders
- * `layout="card"` through it, and a block that needs the same elevation without a heading
- * row renders through it directly — so the recipe has one owner instead of one per caller.
- */
 export function Card({
   stack = 'sm',
   className,

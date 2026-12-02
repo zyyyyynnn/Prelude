@@ -1,8 +1,6 @@
 import { RiPencilLine } from '@remixicon/react'
 import { Button, Icon } from '@/shared/ui'
 
-/** One row of the position library. Built-in positions carry no edit action, so the
- *  row keeps its name column and simply renders nothing on the trailing side. */
 export function PositionRow({
   name,
   editable = false,

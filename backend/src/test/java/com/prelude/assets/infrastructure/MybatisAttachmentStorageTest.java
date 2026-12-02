@@ -29,7 +29,6 @@ class MybatisAttachmentStorageTest {
 
         storage.findUnboundOwned(7L, List.of(9L, 3L));
 
-        @SuppressWarnings("unchecked")
         ArgumentCaptor<LambdaQueryWrapper<StoredAttachmentEntity>> query =
             ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(mapper).selectList(query.capture());

@@ -29,6 +29,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CustomModelCapabilityDiscovery {
 
+    private static final boolean NO_PROVIDER_NATIVE_STRUCTURED_OUTPUT = false;
+
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final List<ReasoningLevel> PROBE_LEVELS = List.of(
         ReasoningLevel.LOW,
@@ -91,7 +93,8 @@ public class CustomModelCapabilityDiscovery {
                     && thinking.path("types").path("adaptive").path("supported").asBoolean(false);
                 if (!effort.path("supported").asBoolean(false) || !adaptiveThinking) {
                     return capabilityCatalog.customCapability(
-                        provider, model, List.of(ReasoningLevel.AUTO), false, vision);
+                        provider, model, List.of(ReasoningLevel.AUTO),
+                        NO_PROVIDER_NATIVE_STRUCTURED_OUTPUT, vision);
                 }
                 List<ReasoningLevel> levels = new ArrayList<>();
                 levels.add(ReasoningLevel.AUTO);
@@ -100,9 +103,8 @@ public class CustomModelCapabilityDiscovery {
                 addIfSupported(levels, effort, "high", ReasoningLevel.HIGH);
                 addIfSupported(levels, effort, "xhigh", ReasoningLevel.XHIGH);
                 addIfSupported(levels, effort, "max", ReasoningLevel.MAX);
-                // Prelude's current request model has no provider-native JSON schema, so Anthropic
-                // structured output is not exposed.
-                return capabilityCatalog.customCapability(provider, model, levels, false, vision);
+                return capabilityCatalog.customCapability(
+                    provider, model, levels, NO_PROVIDER_NATIVE_STRUCTURED_OUTPUT, vision);
             }
         } catch (Exception exception) {
             log.info("Anthropic capability discovery was inconclusive for model {}; using AUTO only", model);

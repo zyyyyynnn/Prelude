@@ -35,7 +35,6 @@ public final class SessionFixtures {
     private SessionFixtures() {
     }
 
-    @SuppressWarnings("unchecked")
     private static ScheduledExecutorService inertHeartbeatExecutor() {
         ScheduledExecutorService executor = Mockito.mock(ScheduledExecutorService.class);
         Mockito.when(executor.scheduleAtFixedRate(

@@ -11,22 +11,10 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/**
- * One server-sent-events connection plus everything that keeps it honest: registration in
- * the realtime hub, a heartbeat so idle proxies do not drop a long turn, and a single owner
- * for the emitter lifecycle callbacks.
- *
- * <p>The transport handle is returned only after lifecycle callbacks are locked; later
- * replacement attempts fail instead of dropping heartbeat shutdown or hub unregistration.
- */
 public final class SseSessionStream {
 
     private static final Logger log = LoggerFactory.getLogger(SseSessionStream.class);
 
-    /**
-     * A turn can occupy the LLM call timeout once per transport attempt, so this is a ceiling
-     * well past that worst case rather than an idle timeout — liveness is the heartbeat's job.
-     */
     private static final long TIMEOUT_MS = 300_000L;
     private static final long HEARTBEAT_INTERVAL_MS = 30_000L;
 

@@ -160,8 +160,6 @@ export default defineConfig(({ mode }) => {
         'shadcn/no-restyle': [
           'error',
           {
-            // BEM page classes (e.g. login-card__submit) collide with Tailwind restyle detection.
-            // DS components still get contracts below so appearance/spacing overrides fail loudly.
             allow: ['layout'],
             contracts: [
               {
@@ -325,7 +323,6 @@ export default defineConfig(({ mode }) => {
           },
         },
         {
-          // JavaScript verification scripts remain untyped; migrate them to TypeScript to remove these exceptions.
           files: ['scripts/**/*.{mjs,cjs}'],
           rules: {
             'typescript/no-unsafe-assignment': 'off',
@@ -342,7 +339,6 @@ export default defineConfig(({ mode }) => {
           },
         },
         {
-          // Primitive internals still compose class lists; call sites keep the restyle gates.
           files: ['src/shared/ui/**'],
           rules: {
             'shadcn/require-static-classes': 'off',

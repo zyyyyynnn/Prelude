@@ -16,25 +16,18 @@ type Scheme = (typeof schemes)[number]
 const deepSeekCapability = (model = 'deepseek-v4-pro') => modelCapability('deepseek', model)
 const providers = createProviderFixtures()
 
-/* The dark preference is written here and nowhere else. Product surfaces used to each repeat
-   this line, and five of them dropped the `scheme` parameter instead — their "dark" baselines
-   came out byte-identical to the light ones and gated nothing. */
 async function preferScheme(page: Page, scheme: Scheme) {
   if (scheme === 'dark') {
     await page.addInitScript(() => localStorage.setItem('prelude-theme-preference', 'dark'))
   }
 }
 
-/* Asserts what the page rendered, not what storage holds: the theme class is applied by an
-   effect after the first paint, so a one-shot read would race it. */
 async function expectScheme(page: Page, scheme: Scheme) {
   const root = page.locator('html')
   if (scheme === 'dark') await expect(root).toHaveClass(/\bdark\b/)
   else await expect(root).not.toHaveClass(/\bdark\b/)
 }
 
-/* Resolved values, not declarations: whether the dark block wins is a cascade question, and
-   that is exactly what a theme gate has to observe. */
 function readPalette(page: Page) {
   return page.evaluate(() => {
     const style = getComputedStyle(document.documentElement)
@@ -177,9 +170,6 @@ test('@byok exposes only the four governed provider protocols', async ({ page })
 test('@dark restores the governed dark theme before rendering', async ({ page }) => {
   await installApi(page)
   await preferScheme(page, 'dark')
-  /* Records which happened first: the `dark` class landing, or React painting into #root.
-     `initializeTheme()` runs before `createRoot().render()` in `app/main.tsx`, so the theme
-     must win — that ordering is the whole reason the title says "before rendering". */
   await page.addInitScript(() => {
     const order: { dark: number; painted: number } = { dark: 0, painted: 0 }
     let tick = 0
@@ -206,9 +196,6 @@ test('@dark restores the governed dark theme before rendering', async ({ page })
     .toEqual({ dark: 1, painted: 2 })
 })
 
-/* The stored preference stays at its `system` default here, so the OS media query decides the
-   scheme and one page can produce both halves of the comparison — registering a second
-   `preferScheme` would leave the first init script in place and fight it on reload. */
 test('@dark resolves a different palette than the light scheme', async ({ page }) => {
   await installApi(page)
   await page.emulateMedia({ colorScheme: 'light' })
@@ -219,9 +206,6 @@ test('@dark resolves a different palette than the light scheme', async ({ page }
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.reload()
   await expectScheme(page, 'dark')
-  /* Non-empty is not a judgement: `--color-bg` and `--color-text-primary` are defined in the
-     light scheme too, so the assertion this replaces stayed green with the dark override
-     deleted outright. */
   expect(await readPalette(page)).not.toEqual(light)
 })
 
@@ -268,22 +252,12 @@ test('@visual keeps no-data pages lightweight and typographically consistent', a
   const emptyState = page.locator('.workspace-page__content > .empty-state')
   await expect(emptyState).toBeVisible()
   await expect(emptyState.locator('svg')).toHaveCount(0)
-  /* `toHaveCSS` re-resolves the locator on each retry. A one-shot `evaluate` holds a handle
-     that React detaches while the dashboard's other queries land, and a detached element
-     answers `getComputedStyle` with an empty style — which reads back as "no border, no
-     shadow, not serif" and only failed on the slower browser. */
   await expect(emptyState).toHaveCSS('font-family', /Lora/)
   await expect(emptyState).toHaveCSS('border-style', 'none')
   await expect(emptyState).toHaveCSS('box-shadow', 'none')
   await expect(emptyState).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
 
-/* Both scans run in each scheme: the palette is chosen per scheme, so a contrast pass in light
-   says nothing about dark. The barrier has to be something only the surface under test draws —
-   `开始新面试` is the shell's own button, so waiting on it would still let axe read a mounted
-   frame around an unmounted page; `interview-workspace` is the root the setup and session views
-   render. The gallery mounts every design-system surface in one document, which is where a shared
-   component's defect shows up before any feature reproduces it. */
 for (const scheme of schemes) {
   test(`@a11y keeps the primary authenticated surface accessible in ${scheme}`, async ({
     page,
@@ -320,9 +294,6 @@ test('@visual keeps the authentication hierarchy and primary action stable', asy
     const button = panel.querySelector<HTMLElement>('button[type="submit"]')!
     const password = panel.querySelector<HTMLElement>('#auth-password')!
     const emailPlaceholder = panel.querySelector<HTMLElement>('.honeypot-field')!
-    /* A trailing field action has to be contained by the control it belongs to: the
-       wrapper is what gives it a box, and the control's trailing padding is what keeps
-       the text out from under it. Both vanish if the layout utility stops being emitted. */
     const action = panel.querySelector<HTMLElement>('[data-slot="field-actions"] button')!
     const actionBox = action.getBoundingClientRect()
     const passwordBox = password.getBoundingClientRect()
@@ -454,9 +425,6 @@ test('@visual keeps the desktop layout stable and tooltip neutral', async ({ pag
   await expect(sidebar.locator('.sidebar-frame')).toHaveClass(/is-collapsed/)
   const collapsingWidth = await sidebar.evaluate((element) => element.getBoundingClientRect().width)
   expect(collapsingWidth).toBeLessThan(expandedSidebarWidth)
-  /* Geometry closure: the collapsed rail is sized *by* the row it has to contain, so
-     every number here is read from the tokens rather than written down. A container that
-     stops matching its own row geometry fails here instead of in a screenshot review. */
   const collapsedRail = await page.locator('.app-sidebar').evaluate((sidebar) => {
     const token = (name: string) =>
       Number.parseFloat(getComputedStyle(sidebar).getPropertyValue(name))
@@ -773,10 +741,6 @@ test('@visual keeps every composer control on one centre line', async ({ page })
   await expectClean(composerAlignmentScan(page), 'composer control clusters')
 })
 
-/* Each gallery panel carries its own baseline. One full-page shot let a panel drift
-   silently — the diff was a fraction of the frame and the first viewport only ever covered
-   the top two panels. This list is the coverage contract: a panel added to the gallery
-   without an entry fails the title assertion. */
 const labPanels = [
   'Brand',
   'Typography',
@@ -800,11 +764,6 @@ const panelSlug = (title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-/* Every panel starts from this window. Growing it to fit a tall panel and leaving it grown
-   would make each baseline a function of which panels were captured before it — inserting one
-   panel silently moved every successor, and the frames still came out the right size, so
-   nothing but the pixel diff showed it. Reset per panel and the growth below is a property of
-   the panel under test alone. */
 const labPanelWindow = { width: 1280, height: 720 }
 
 for (const scheme of schemes) {
@@ -820,10 +779,6 @@ for (const scheme of schemes) {
     for (const [index, title] of labPanels.entries()) {
       await page.setViewportSize(labPanelWindow)
       const panel = panels.nth(index)
-      /* The panels live inside the page's own scroll container, and an element screenshot
-         can only paint the pixels that container reveals — a panel taller than the window
-         used to write a baseline whose lower half was blank. Grow the window by the
-         measured deficit first, then gate on the panel actually fitting. */
       const geometry = await panel.evaluate((section) => ({
         height: Math.ceil(section.getBoundingClientRect().height),
         available: (section.parentElement as HTMLElement).clientHeight,
@@ -835,10 +790,6 @@ for (const scheme of schemes) {
           height: geometry.viewport + geometry.height - geometry.available,
         })
       }
-      /* Park the panel's top edge on an integer scroll offset. Left to the implicit scroll
-         inside toHaveScreenshot, a panel can land a fraction of a pixel off its container,
-         and that repaints every text edge in the frame — the baseline then records wherever
-         the previous panel happened to leave the scroll, not how this panel renders. */
       await panel.evaluate((section) => {
         const container = section.parentElement as HTMLElement
         const delta = section.getBoundingClientRect().top - container.getBoundingClientRect().top
@@ -858,8 +809,6 @@ for (const scheme of schemes) {
         ...(isWebgl ? { mask: [mark] } : {}),
       })
       if (isWebgl) {
-        // The shader is masked, so the mark's geometry carries the assertion instead. The
-        // rail panel holds two marks, so the check runs on the first one.
         await expect
           .poll(() =>
             mark.first().evaluate((element) => {
@@ -952,19 +901,6 @@ for (const scheme of schemes) {
   })
 }
 
-/* The gallery is gated panel by panel, but every product page was only ever checked by
-   geometry — numbers pulled out of the DOM and compared. That catches a container losing its
-   padding; it does not catch a shared owner rendering differently in the one place that ships
-   it, which is exactly how the login caption's off-ladder line height went unnoticed. These
-   are the surfaces that carry product content.
-
-   Element screenshots can only paint what a scroll container reveals, so anything taller than
-   the window is gated at its visible region on purpose — the full document behind it is the
-   gallery Report panel's job.
-
-   The loop below applies the scheme; `open` only navigates. Handing each surface the scheme to
-   apply itself looked symmetric but let five of six signatures drop the parameter, and their
-   dark baselines were copies of the light ones. */
 const productSurfaces: {
   slug: string
   open: (page: Page) => Promise<Locator>
@@ -1014,8 +950,6 @@ const productSurfaces: {
       const header = page.locator('.workspace-header')
       await header.getByRole('button', { name: '报告' }).click()
       const surface = page.locator('[data-slot="workspace-report"]')
-      /* The hero slot only exists when the structured report rendered — a malformed body
-         falls back to plain text and would silently produce a near-empty baseline. */
       await expect(surface.locator('[data-slot="report-hero"]')).toBeVisible()
       return surface
     },
@@ -1036,8 +970,6 @@ const productSurfaces: {
 
 for (const scheme of schemes) {
   for (const surface of productSurfaces) {
-    /* One test per surface, and an authenticated session stub that ships a report:
-       `installApi` only serves an ongoing session, so the report toggle never appeared. */
     test(`@visual keeps the ${surface.slug} surface pixel-stable in ${scheme}`, async ({
       page,
     }) => {
@@ -1045,12 +977,7 @@ for (const scheme of schemes) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await preferScheme(page, scheme)
       const target = await surface.open(page)
-      /* Without this the pair of baselines for a surface could be the same frame under two
-         names and still both pass, which is the bug that shipped here once. */
       await expectScheme(page, scheme)
-      /* Two of these paint through a canvas — the login card's shader orb and the dashboard's
-         echarts — and a rasterised surface is not byte-stable across runs, so it is masked and
-         the rest of the frame carries the assertion. Same treatment the gallery panels use. */
       const maskTargets = [
         ...(await target.locator('.brand-metaballs').all()),
         ...(await target.locator('canvas').all()),
@@ -1068,8 +995,6 @@ test('@visual keeps the not-found surface on the anonymous page shell', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/no-such-route')
   await expect(page.getByRole('heading', { name: '页面不存在' })).toBeVisible()
-  // The brand mark is a WebGL surface, so it stays out of the pixel oracle; its geometry is
-  // gated here and the animated shader is reviewed through the surface captures instead.
   const composition = await page.locator('[data-slot="not-found"]').evaluate((section) => {
     const mark = section.querySelector<HTMLElement>('.brand-metaballs')
     const back = section.querySelector<HTMLAnchorElement>('a[href="/"]')
@@ -1111,7 +1036,6 @@ test('@visual keeps the workspace header flex allocation safe on narrow desktops
   await page.goto('/interview?session=9')
   const header = page.locator('.workspace-header')
   await expect(header).toBeVisible()
-  // Report state: both report controls must survive a long title.
   await header.getByRole('button', { name: '报告' }).click()
   await expect(header.getByRole('button', { name: '打印报告' })).toBeVisible()
   await expect(header.getByRole('button', { name: '面试' })).toBeVisible()
@@ -1132,8 +1056,6 @@ test('@visual keeps the workspace header flex allocation safe on narrow desktops
     }
   })
 
-  // The left group never overlaps the right controls; the title is the only
-  // shrinkable element and stays inside its allocation (single header row).
   expect(geometry.titleAreaRight).toBeLessThanOrEqual(geometry.rightLeft + 1)
   expect(geometry.titleRight).toBeLessThanOrEqual(geometry.titleAreaRight + 1)
   expect(geometry.truncated).toBe(true)
@@ -1148,18 +1070,9 @@ async function gotoComponentLab(page: Page, scheme: Scheme) {
   await expect(page.getByRole('heading', { name: 'Component Lab' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Typography' })).toBeVisible()
   await expectScheme(page, scheme)
-  /* The gallery is all serif type. A frame taken while the webfont is still swapping paints
-     fallback metrics, so `--update-snapshots` — which captures a single early frame instead
-     of waiting for two stable ones — would commit a baseline no compare run can reproduce. */
   await page.evaluate(() => document.fonts.ready)
 }
 
-/** A session far enough along to change what the header offers. `status` decides which of
-   the two waiting states the page shows, and `summaryReport` decides whether there is one:
-   'generating' with no report renders the generating surface, 'finished' offers the toggle. `installApi` only serves an
- *  ongoing session, and which report body ships decides what the surface actually renders:
- *  `{"summary":{}}` falls back to plain text, while the gallery's structured sample renders
- *  the real report document. */
 async function installReportSession(
   page: Page,
   summaryReport: string,
@@ -1229,19 +1142,6 @@ async function settleOverlay(overlay: ReturnType<Page['locator']>) {
   })
 }
 
-/* A hairline that separates two blocks has to breathe on both sides. Divider elements are
-   the ones with a single 1px edge, no radius and no fill of their own — that combination is
-   what distinguishes a rule from a card edge or a control border. The gap under a line comes
-   from its container, so a zero here means a call site glued content onto the divider. */
-/* A control that steps out of its row while it is held reads as broken alignment, not as
-   feedback — the hold button's 2px press nudge did exactly that beside its neighbours.
-   Every button in a composer's trailing cluster has to share one top and one bottom edge,
-   in each state the gallery freezes. */
-/* Both of these read a page and report what broke. A page that stops matching the selectors they
-   look for makes the scan walk nothing, and "zero violations" out of an empty scan is the same
-   green as a clean render — so each scan reports how much it measured overall and inside the
-   region under test, and both have to be more than zero. Without the scoped count a dialog that
-   lost every divider would still be carried by the sidebar's hairlines. */
 type Measured = { measured: number; inScope: number; violations: unknown[] }
 
 async function expectClean(scan: Promise<Measured>, what: string) {
@@ -1263,9 +1163,6 @@ async function composerAlignmentScan(page: Page): Promise<Measured> {
       const buttons = Array.from(cluster?.querySelectorAll('button') ?? [])
       const boxes = buttons.map((button) => button.getBoundingClientRect())
       return {
-        /* A row that lost its action cluster is the drift, and skipping it would shrink the
-           measured count instead of failing. One button is a legitimate variant: there is simply
-           nothing to align beside it. */
         missing: !cluster || buttons.length === 0,
         buttons: buttons.map((button) => button.getAttribute('aria-label')?.trim()),
         tops: [...new Set(boxes.map((box) => Math.round(box.top)))],

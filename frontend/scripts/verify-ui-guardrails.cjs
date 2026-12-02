@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict'
 
 const fs = require('node:fs')
@@ -35,10 +34,6 @@ for (const file of walk(sourceRoot).filter((item) => /\.(ts|tsx)$/.test(item))) 
   }
 }
 
-/* Some markup has exactly one owner, and a call site that re-hand-rolls it is how the two
-   copies drift apart — the gallery and the product silently rendering "the same" component
-   differently. Each entry names the file allowed to write the shape; everyone else must go
-   through the owner. */
 const singleOwnerRules = [
   {
     owner: 'src/shared/ui/empty-state.tsx',
@@ -85,18 +80,9 @@ for (const { owner, pattern, label } of singleOwnerRules) {
   }
 }
 
-/* Class positions only: the full attribute value, a template literal, a braced string
-   literal, or a `cn(...)` argument list. Shared by the recipe scan and the
-   internal-class scan. The braced-string form (`className={"…"}`) is easy to overlook
-   and is exactly where a hand-rolled recipe hides. */
 const CLASS_ATTRIBUTE = /className="([^"]*)"|className=\{`([^`]*)`\}|className=\{"([^"]*)"\}/g
 const MERGE_CALL = /\b(?:cn|clsx)\(/g
 
-/* `require-static-classes` is off under `shared/ui` so primitives can accept a call-site
-   `className`. Interpolated *BEM* names are fine: `ui-button--primary` is declared in the
-   sheet as a full class. Interpolated *@utility* names are not: Tailwind emits nothing for
-   them, and the functional-utility literal-call-site check above is the rule that catches
-   that failure mode. */
 function checkSharedUiNoComposedUtilityNames(relative, source) {
   if (!relative.replaceAll('\\', '/').includes('src/shared/ui/')) return
   for (const match of source.matchAll(MERGE_CALL)) {
@@ -110,13 +96,6 @@ function checkSharedUiNoComposedUtilityNames(relative, source) {
   }
 }
 
-/* A `cn(...)` argument list is read by counting parens, not by `[^)]*`. An arbitrary
-   value closes a paren of its own — `max-w-(--layout-workspace-content-max-inline-size)`
-   — so the character-class form stopped at the *value's* `)` and left the rest of the
-   call invisible to both scans below: `panel.tsx`'s
-   `cn('max-w-(--…)', className)` was cut in half, and every `-(--token)` recipe moved
-   into a `cn()` would have been scanned as a truncated fragment. Quotes are stepped
-   over so a class carrying an unbalanced paren cannot truncate the read either. */
 function readCallArguments(source, open) {
   let depth = 0
   let quote = null
@@ -134,9 +113,6 @@ function readCallArguments(source, open) {
   return null
 }
 
-/* The class-bearing chunks of one file. Only the four positions above are read, so
-   `import … from '@/shared/ui/session-row'` still cannot look like a written class —
-   that is what produced thirteen false positives when a whole-file scan was tried. */
 function classPositions(source) {
   const chunks = []
   for (const match of source.matchAll(CLASS_ATTRIBUTE)) {
@@ -149,21 +125,6 @@ function classPositions(source) {
   return chunks
 }
 
-/* Discovery, not an after-the-fact registry. A duplicated *recipe* — a run of at least
-   three class tokens that names the design system — is how an owner and a call site end
-   up rendering "the same" component differently with nothing to notice it: the floating
-   card recipe lived in `shared/ui/panel` and was re-hand-rolled in `AnalyticsPage`. The
-   registry above can only name the duplications somebody already found; this finds the
-   next one and forces either a named exception or an owner to be promoted.
-
-   Scanning reads class positions only (`className="…"`, className={`…`}, `cn(…)`). A
-   whole-file scan would flag `import … from '@/shared/ui/session-row'` as having written
-   the class `session-row`, which produced thirteen false positives when it was tried.
-
-   A run counts as a recipe only when it names the design system: a bare layout combo
-   (`flex flex-col gap-sm`) is a spelling, not a component, and repeating it is not a
-   defect. Colour, radius, elevation, semantic text roles and the sheet's own registered
-   names are what make two copies of the same thing. */
 const MIN_RECIPE_RUN = 3
 const sheetForRecipes = fs.readFileSync(
   path.join(sourceRoot, 'shared', 'styles', 'index.css'),
@@ -176,8 +137,6 @@ for (const match of sheetForRecipes.matchAll(/^\.([a-z][-\w]*)\s*[,{]/gm))
 for (const match of sheetForRecipes.matchAll(/--([a-z][a-z0-9-]*):/g))
   designSystemNames.add(`(${match[1]})`)
 
-/* A Tailwind token, arbitrary values (which contain their own parens) and BEM
-   element/modifier underscores included so `workspace-page__content` is one token. */
 const RECIPE_TOKEN = /[a-z][a-z0-9_-]*(?:[!:/][a-z0-9_-]+)*(?:\([^)]*\))?/gi
 const namesDesignSystem = (token) =>
   /^bg-(?!transparent)/.test(token) ||
@@ -186,16 +145,6 @@ const namesDesignSystem = (token) =>
   /^(?:rounded|shadow|elevated|ring|outline)-/.test(token) ||
   designSystemNames.has(token)
 
-/* Registered exceptions, each naming the owner the duplication must be promoted to.
-   This list is not a bypass: every entry states the concrete promotion target, and a
-   new duplication is a defect until it is either promoted or listed here with a
-   reason.
-
-   `files` names the exact pair the exception covers. Matching on the pair as well as
-   the run is what keeps an exception from shadowing a new duplication: the runs are
-   fixed three-token windows, so a longer recipe always contains the leading window of
-   a shorter one, and a run-only match would silently excuse every caller that copies
-   the whole recipe on top of it. */
 const duplicatedRecipeExceptions = []
 
 const recipesByRun = new Map()
@@ -218,9 +167,6 @@ for (const file of walk(sourceRoot).filter((item) => /\.(ts|tsx)$/.test(item))) 
   }
 }
 
-/* Overlapping runs from one pair of files (`gutter-stable flex min-h-0` and
-   `scrollable gutter-stable flex`) are one duplication, so report each pair once with
-   its longest shared run. */
 const longestRunByPair = new Map()
 for (const [run, files] of recipesByRun) {
   if (files.size < 2) continue
@@ -241,8 +187,6 @@ for (const [key, run] of [...longestRunByPair].sort()) {
     (entry) => entry.run === run && entry.files.includes(left) && entry.files.includes(right),
   )
   if (exception) {
-    // Registered: sanctioned, so it does not fail the gate. Counted so the pass line
-    // still shows how many are outstanding.
     registeredExceptions += 1
     continue
   }
@@ -251,10 +195,6 @@ for (const [key, run] of [...longestRunByPair].sort()) {
   )
 }
 
-/* An exception whose named files no longer produce its run is a leftover, not an
-   exemption — the same rule the chart-geometry allowlist follows. Audited against
-   every run rather than the longest per pair, so a longer recipe sharing the window
-   cannot make a live exception look stale. */
 for (const entry of duplicatedRecipeExceptions) {
   const files = recipesByRun.get(entry.run)
   if (files?.has(entry.files[0]) && files?.has(entry.files[1])) continue
@@ -263,9 +203,6 @@ for (const entry of duplicatedRecipeExceptions) {
   )
 }
 
-/* A floating layer's offset from its anchor is design geometry, not a call-site preference.
-   Four positioners carried three different literals with nothing to say which difference was
-   meant; they now read from one named owner. */
 for (const file of walk(sourceRoot).filter((item) => /\.(ts|tsx)$/.test(item))) {
   const relative = path.relative(root, file).replaceAll('\\', '/')
   if (relative === 'src/shared/ui/positioning.ts') continue
@@ -282,22 +219,8 @@ for (const file of walk(sourceRoot).filter((item) => /\.(ts|tsx)$/.test(item))) 
   checkSharedUiNoComposedUtilityNames(relative, fs.readFileSync(file, 'utf8'))
 }
 
-/* A component's internal element classes (`ui-menu__label`, `ui-button__content`)
-   are its own layout contract. A call site that writes one is reaching past the component's
-   props into its markup, and the two then drift with nothing to notice it — which is how the
-   interview menus ended up hand-composing what `shared/ui/menu` already drew. Scope is not
-   the directory a class lives in but whether one component owns its markup, so a page shell a
-   route writes itself (`workspace-page`, `app-layout`) and a typographic or elevation role any
-   call site may take are outside the rule, and the rule cannot tell them apart on shape alone —
-   hence the declaration below. */
 const internalClassPattern = /\b((?:ui-[a-z-]+|workspace-header)__[a-z-]+)/g
 
-/* The BEM shape only catches classes spelled with `__`. A `@utility` registered to carry one
-   component's markup is exactly as internal and has no shape to recognise — `prompt-bar-control`
-   is the case in point: a feature trigger rewrote the whole control (classes, truncating span,
-   chevron) and the shape rule could not see it. Ownership is therefore declared in the
-   stylesheet, and a declared family covers its suffixes (`prompt-bar-control` also owns
-   `prompt-bar-control-text`). */
 const declaredCss = fs.readFileSync(path.join(sourceRoot, 'shared', 'styles', 'index.css'), 'utf8')
 const ownedFamilies = [
   ...declaredCss.matchAll(
@@ -349,9 +272,6 @@ if (!overlays.includes('Tooltip.Provider') && !overlays.includes('Tooltip.Root')
   violations.push('shared/ui/overlay.tsx: Base UI tooltip primitive is required')
 }
 
-// ---------------------------------------------------------------- CSS hygiene
-// The stylesheet is the single place Tailwind resolves class names from, so a rule
-// nobody can reach is not merely untidy — it is the shape the atomic contract forbids.
 const stylesheets = walk(sourceRoot).filter((item) => item.endsWith('.css'))
 for (const file of stylesheets) {
   const relative = path.relative(root, file).replaceAll('\\', '/')
@@ -371,23 +291,8 @@ for (const file of stylesheets) {
     }
   })
   if (relative !== 'src/shared/styles/index.css') continue
-  /* Comments are blanked so they cannot look like a body. Every open block keeps its own text and
-     remembers that it contains a nested block, because both claims need that: "empty rule" must
-     not fire on `@layer base`, whose own body is entirely other rules, and "unlayered element
-     selector" must compare a rule against the at-rules enclosing it — `@layer base` is where an
-     element rule belongs, and a `@keyframes` body of `from`/`to` is not a selector at all. A
-     selector group is judged part by part: `input, textarea { … }` is two element rules sharing
-     one body. */
   const code = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
-  /* Rules that override what the browser paints inside its own control are exempt from the
-     "move it into @layer base" rule, because the field focus contract further down is an
-     unlayered class rule and a layered declaration can never outrank it. The exemption is
-     declared by naming the selector it covers, and it is audited: a marker whose selector no
-     longer needs it is itself a violation, the way every other register in this file is. */
   const browserChrome = new Map()
-  /* Locked selector texts: changing a browser-chrome selector is a new decision, so the
-     registry below must change in the same commit. A marker whose selector is not listed
-     is a violation — the same audit as every other register in this file. */
   const BROWSER_CHROME_SELECTORS = new Set([
     'input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, textarea:-webkit-autofill:hover, textarea:-webkit-autofill:focus',
     "input[type='password']",
@@ -448,8 +353,6 @@ for (const file of stylesheets) {
       if (block.selector && !block.declared && !block.nested) {
         violations.push(`${relative}:${block.line}: empty rule ${block.selector}`)
       }
-      /* An at-rule header is not a selector, and a rule already inside `@layer` or `@keyframes`
-         is either layered or is a keyframe step. */
       if (!block.selector.startsWith('@') && !enclosed) {
         const selector = block.selector.replace(/\s+/g, ' ').trim()
         const exempt = browserChrome.get(selector)
@@ -483,15 +386,7 @@ const consumers = walk(sourceRoot)
   .map((item) => fs.readFileSync(item, 'utf8'))
   .join('\n')
 
-/* A class rule with no consumer is dead weight.
-   The previous form of this check tested `consumers.includes(stem)` over every source file
-   concatenated, and its candidates included the BEM block (`field` from `field__hint`), so it
-   was true for every element class in the sheet and reported nothing — a green that measured
-   nothing. A class now has to appear as a whole token. The one exemption is a family actually
-   composed at runtime, listed below rather than inferred from its name shape. */
-const runtimeComposedFamilies = [
-  /^ui-button--/, // `ui-button--${variant}` in shared/ui/button.tsx
-]
+const runtimeComposedFamilies = [/^ui-button--/]
 const escapeForToken = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const usesClassToken = (name) =>
   new RegExp(`(?:[^\\w-]|^)${escapeForToken(name)}(?:[^\\w-]|$)`).test(consumers)
@@ -506,10 +401,6 @@ for (const name of declaredClasses) {
   violations.push(`src/shared/styles/index.css: .${name} has no consumer`)
 }
 
-/* A functional `@utility name-*` only reaches the bundle when some source file spells a
-   concrete `name-<suffix>` out: Tailwind reads class names from text, so a name built at
-   runtime (`name-${count}`) registers nothing and the rule silently never exists. The
-   stem check above cannot see this, because the dynamic prefix does appear in source. */
 for (const prefix of functionalUtilityFamilies(indexCss)) {
   if (!new RegExp(`${prefix}-(?:[a-z][a-z0-9]*|\\d+)\\b`).test(consumers)) {
     violations.push(

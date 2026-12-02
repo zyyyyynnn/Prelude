@@ -52,7 +52,6 @@ class RunInterviewTurnVisionAttachmentTest {
     private final InterviewContractService contractService = mock(InterviewContractService.class);
     private final InterviewTurnSink sink = mock(InterviewTurnSink.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
-    @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> redisValues = mock(ValueOperations.class);
 
     private final RunInterviewTurn runInterviewTurn = new RunInterviewTurn(

@@ -72,8 +72,6 @@ services:
       - versitygw-iam:/data/iam
       - versitygw-versioning:/data/versioning
     healthcheck:
-      # VersityGW v1.7.0 exposes a semantic health endpoint when VGW_HEALTH is
-      # configured; busybox wget ships in the official image.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7070/health"]
       interval: 5s
       timeout: 3s
