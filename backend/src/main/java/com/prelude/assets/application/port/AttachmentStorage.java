@@ -6,7 +6,6 @@ public interface AttachmentStorage {
 
     AttachmentRow findUnboundOwned(Long accountId, Long attachmentId);
 
-    /** Every owned, still-unbound attachment among {@code attachmentIds}, in id order. */
     List<AttachmentRow> findUnboundOwned(Long accountId, List<Long> attachmentIds);
 
     List<AttachmentRow> listByScope(Long accountId, String scopeType, Long scopeId);

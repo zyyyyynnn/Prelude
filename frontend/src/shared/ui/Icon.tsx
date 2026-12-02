@@ -1,12 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/**
- * The only place call sites take a glyph. Sizes follow `--ui-glyph-*`; colour
- * inherits so an icon never invents its own palette. Glyphs are imported from
- * RemixIcon freely, but a glyph is rendered through this component and never as
- * a JSX element of its own — `verify:architecture` rejects a bare `<Ri… />`.
- */
 export type IconGlyph = ComponentType<Record<string, unknown>>
 
 export type IconProps = SVGProps<SVGSVGElement> & {

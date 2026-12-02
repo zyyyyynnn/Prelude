@@ -194,11 +194,6 @@ for (const name of blockedPackages) {
   if (declared[name]) violations.push(`package.json: blocked dependency ${name}`)
 }
 
-// ---------------------------------------------------------------- glyph rendering
-/* A glyph is a value, so importing one from the icon package is free. Rendering one is not:
-   `shared/ui/Icon` owns the box token, the inherited colour and the decorative `aria-hidden`,
-   and a call site that writes `<RiSearchLine />` re-decides all three in a file no
-   design-system rule reaches — which is how an icon ends up at a size no token names. */
 {
   const bareGlyph = /^Ri[A-Z]/
   for (const file of walk(sourceRoot).filter((entry) => path.extname(entry) === '.tsx')) {
@@ -223,12 +218,6 @@ for (const name of blockedPackages) {
   }
 }
 
-// ---------------------------------------------------------------- adopted source provenance
-/* `beautiful-ui.sources.json` is the attribution record for vendored components: upstream
-   name, upstream file, and the local file that now carries the code. The upstream fields
-   describe someone else's tree and cannot be checked from here; `localPath` can, and a
-   renamed local file leaves an attribution pointing at nothing — the one record whose whole
-   job is to be findable. */
 {
   const sourcesFile = path.join(root, 'beautiful-ui.sources.json')
   if (fs.existsSync(sourcesFile)) {
@@ -247,15 +236,6 @@ for (const name of blockedPackages) {
   }
 }
 
-// ---------------------------------------------------------------- feature public entry
-/* A public entry — a feature's `index.ts`, or the design system's — is a barrel that
-   re-exports chosen names and nothing else. Two failures follow from putting implementation
-   there: the barrel exports whatever happens to be defined in a file rather than what was
-   chosen, so the surface grows by accident; and a sibling that reaches a neighbour through
-   the barrel imports the whole surface, including itself, back into its own module.
-   `shared/ui` is in scope for the same reason as a feature, and additionally because it had
-   no entry at all: 95 call sites named a file, so renaming or merging one primitive touched
-   up to 17 unrelated places while `features/*` was being held to the opposite rule. */
 {
   const tsSources = walk(sourceRoot).filter((file) => ['.ts', '.tsx'].includes(path.extname(file)))
   const rel = (file) => path.relative(sourceRoot, file).replaceAll('\\', '/')
@@ -267,8 +247,6 @@ for (const name of blockedPackages) {
   const publicEntries = featureDirs
     .map((entry) => ({
       label: `features/${entry.name}`,
-      /* A feature without an entry needs no rule of its own: the cross-feature check above
-         already rejects any import that cannot name `@/features/<name>`. */
       entryPath: path.join(featuresRoot, entry.name, 'index.ts'),
       inside: (relative) => relative.startsWith(`features/${entry.name}/`),
     }))
@@ -276,8 +254,6 @@ for (const name of blockedPackages) {
   const sharedUiRoot = path.join(sourceRoot, 'shared/ui')
   const sharedUiEntry = path.join(sharedUiRoot, 'index.ts')
   if (fs.existsSync(sharedUiRoot)) {
-    /* A design system with no entry is the defect this rule exists to catch, so say so
-       rather than skipping the surface and passing quietly. */
     if (!fs.existsSync(sharedUiEntry)) {
       violations.push('shared/ui has no index.ts — its primitives have no public surface')
     } else {
@@ -289,12 +265,6 @@ for (const name of blockedPackages) {
     }
   }
 
-  /* Every way one module can name another, and what it takes from the module it names.
-
-     A plain text scan for `from '@/…'` was the first version of this rule; it read as green
-     while the router loaded five of its six pages through `await import('@/features/x/Page')`,
-     because a lazy route bypasses an entry without anyone typing `from`. A relative specifier
-     names the same file through another syntax, so it resolves and is judged the same way. */
   const patternNames = (pattern) => {
     if (!pattern) return []
     if (pattern.type === 'Identifier') return [pattern.name]
@@ -434,7 +404,6 @@ for (const name of blockedPackages) {
     return reads
   }
 
-  /* Which module a specifier names, relative to `src`; null for a bare package. */
   const resolvesTo = (fromFile, specifier) => {
     if (specifier.startsWith('@/')) return specifier.slice(2)
     if (!specifier.startsWith('.')) return null
@@ -443,8 +412,6 @@ for (const name of blockedPackages) {
     )
   }
 
-  /* What an entry declares, read once: the deep-import rule below needs to know whether a file
-     is registered there, and the consumer rule needs the export list. */
   const readEntry = (surface) => {
     const source = fs.readFileSync(surface.entryPath, 'utf8')
     const tree = parseTree(surface.entryPath, source)
@@ -475,10 +442,6 @@ for (const name of blockedPackages) {
   }
   for (const surface of publicEntries) surface.info = readEntry(surface)
 
-  /* Nothing outside the surface may name a file inside it. `app/` is the composition
-     root, so it may name a registered module directly. Registration is explicit for
-     shell modules and gallery-only displays, which stay out of product barrels and
-     therefore out of unrelated production chunks. */
   const readsByFile = new Map(tsSources.map((file) => [file, moduleReads(file)]))
   for (const file of tsSources) {
     const relative = rel(file)
@@ -508,10 +471,6 @@ for (const name of blockedPackages) {
     const barrel = surface.label
     const { exported, deepConsumed } = surface.info
 
-    /* Names the rest of the app actually pulls through the entry. Anything else is surface area
-       nobody asked for — and a composition-root route read only counts for the name it really
-       binds, so an entry cannot buy silence for an unused export by having the router name its
-       file. */
     const consumed = new Set()
     for (const file of tsSources) {
       const relative = rel(file)
@@ -531,20 +490,6 @@ for (const name of blockedPackages) {
   }
 }
 
-// ---------------------------------------------------------------- shared stays generic
-/* `shared/**` is the layer every feature builds on, so it must not name a feature. A
-   design-system component that hard-codes a business word — the prompt bar deciding a
-   resume is called 简历, a settings column owning `--layout-nav-inline-size`,
-   a score tile declaring `--score-fill` — has taken a product decision into the
-   generic layer, where the next feature inherits it without being asked. The import rule
-   above only catches a *code* dependency; this catches a *vocabulary* one, which is how
-   the four leaks survived a clean dependency graph.
-
-   That vocabulary arrives through three surfaces, so all three are read. In TS: string
-   literals, template spans, and JSX text — `<span>report</span>` is a JsxText node, not a
-   StringLiteral, so a walk that stops at literals steps straight over the very leak it
-   exists to catch. In the stylesheet: the names it declares, because a custom property
-   or an `@utility` is a name every feature reads whether it asked for it or not. */
 {
   const featureNames = fs.existsSync(path.join(sourceRoot, 'features'))
     ? fs
@@ -552,25 +497,13 @@ for (const name of blockedPackages) {
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
     : []
-  /* A feature directory whose name is also an ordinary English word would fire on prose,
-     so the test is the directory name as a path segment or a `--<name>-` token, never a
-     bare substring. With no feature directory at all the alternation would be empty and
-     match every slash, so the rule reports nothing rather than everything. */
   const featureReference = featureNames.length
     ? new RegExp(`(?:/|\\b)(?:${featureNames.join('|')})(?:/|\\b)|--(?:${featureNames.join('|')})-`)
     : null
 
-  /* A shared declaration that names a feature directory is a leak. Geometry that is
-     one feature's presentation contract is named for its geometry (`document-columns`,
-     `item-grid`), never for the feature that first needed it. */
   const sharedVocabularyExceptions = []
   const exceptionByName = new Map(sharedVocabularyExceptions.map((entry) => [entry.name, entry]))
 
-  /* The names a shared stylesheet declares, each with where it is first written. A
-     declaration is a claim every feature inherits; a reference (`var(--x)`) only repeats
-     the claim its declaration already made, so names are read once. Only declared names
-     are read: comments are prose, a BEM modifier (`page--auth`) is not a custom property,
-     and a property name (`max-inline-size`) is standard CSS that cannot name a feature. */
   const declaredNames = new Map()
   const sharedStylesheets = walk(sourceRoot).filter((file) => {
     const relative = path.relative(sourceRoot, file).replaceAll('\\', '/')
@@ -595,11 +528,6 @@ for (const name of blockedPackages) {
       `${where.file}:${where.line}: declares ${name}, which names the feature "${name.match(featureReference)[0]}" — a shared stylesheet must not carry a feature's vocabulary`,
     )
   }
-  /* The exception list is only honest while it still describes the sheet, so an entry
-     whose declaration is gone is a finding. A tree with no shared stylesheet has no
-     stylesheet surface at all — the unit tests below build exactly that — and calling
-     every entry stale there would be the reader finding nothing and naming it a
-     finding. */
   if (sharedStylesheets.length) {
     for (const { name, reason } of sharedVocabularyExceptions) {
       if (declaredNames.has(name)) continue
@@ -617,8 +545,6 @@ for (const name of blockedPackages) {
     const relative = path.relative(sourceRoot, file).replaceAll('\\', '/')
     const tree = parseTree(file, fs.readFileSync(file, 'utf8'))
     walkAst(tree, (node) => {
-      /* String literals, template spans and JSX text only: an identifier named
-         `settings` is a local variable, not a claim about the product. */
       const texts = []
       if (node.type === 'Literal' && typeof node.value === 'string') texts.push(node.value)
       if (node.type === 'TemplateElement') texts.push(node.value.raw)

@@ -74,10 +74,6 @@ public interface ModelExecutionPort {
     record CompletionResult(String content, Usage usage) {
     }
 
-    /**
-     * Usage handoff for telemetry: correlation and token accounting.
-     * Values come only from provider responses.
-     */
     record Usage(
         Long snapshotId,
         String purpose,

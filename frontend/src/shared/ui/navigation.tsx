@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/** One entry of a left-hand navigation column. The current entry carries
- *  `aria-current`, and the destructive variant is a tone rather than a second component. */
 export function NavItem({
   label,
   icon,

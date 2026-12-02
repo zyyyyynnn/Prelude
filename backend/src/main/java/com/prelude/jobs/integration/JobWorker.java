@@ -1,6 +1,5 @@
 package com.prelude.jobs.integration;
 
-/** Claims dispatched work and reports its fenced execution outcome. */
 public interface JobWorker {
 
     BackgroundJobMessages.ClaimOutcome claim(String jobId);

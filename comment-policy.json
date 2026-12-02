@@ -1,0 +1,579 @@
+{
+  "version": 1,
+  "allowed": [
+    {
+      "file": "backend/src/main/java/com/prelude/assets/api/AssetQueryApi.java",
+      "kind": "doc",
+      "text_hash": "542dc830cf2ec2793cf685dc083a169307c315cdac932726f9b7f1e024b3e900",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/assets/api/package-info.java declares @NamedInterface(\"integration\"); AssetQueryApi.java states the auth-before-presign guarantee; AssetQueryFacade.java calls requireOwnedReady before presignGet; runtime consumers assets/web/AssetController.java and artifact/application/ArtifactPublishService.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/assets/api/AttachmentContextPort.java",
+      "kind": "doc",
+      "text_hash": "2c539915db1e0191062baf7b7c4428a9f1a5b5887f00bfa394eb78acf065ae52",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/assets/api/AttachmentContextPort.java; enforcement AttachmentService.java (requireOwnedReady + KIND_ATTACHMENT); runtime consumer interview/application/RunInterviewTurn.java passes the bytes into ModelExecutionPort.Attachment."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/assets/api/AttachmentContextPort.java",
+      "kind": "doc",
+      "text_hash": "6dbb7643c73c43772feacb28afb00550ae77ad76c68ae47785158e7455cc66b8",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/assets/api/package-info.java named interface; AttachmentContextPort.java; runtime consumer interview/application/DeleteInterviewSession.java; AttachmentService.java registers asset_deletion_request; async contract recorded in docs/adr/asset-durable-deletion.md (\"Asset 删除异步完成，接口返回时物理删除仍在执行\")."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/assets/infrastructure/MybatisAssetDeletionStore.java",
+      "kind": "line",
+      "text_hash": "34ddea7c137b5b7019707fbbc4500b207b1edd762c7a764dc554153c45f9f36f",
+      "exception": 3,
+      "proof": "backend/src/main/java/com/prelude/assets/infrastructure/MybatisAssetDeletionStore.java sets nextAttemptAt=now.minusSeconds(1) before the due scan before the due scan backend/src/main/resources/db/migration/V20260830__establish_prelude_schema.sql stores next_attempt_at as DATETIME (second precision, MySQL rounds fractional seconds); live path AssetDeletionService.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java",
+      "kind": "doc",
+      "text_hash": "170e9b65b5e18e7c7d99fe14216342455ace07516fb1b8df18479ce80d9e9aa5",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java; caller AvatarPublication.java runs confirmReady inside the @Transactional account-reference finalization; AvatarAssetStorage.java moves the asset READY."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java",
+      "kind": "doc",
+      "text_hash": "23f19f423824f5df5887aa601f562654a188ef223292a9ab7e0235a38d942a96",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java; AvatarAssetStorage.java @Transactional discard joins the caller transaction; same-tx publication AvatarPublication.java; recovery discard ProfileService.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java",
+      "kind": "doc",
+      "text_hash": "da2fefef6099b6b6be6c0ae15086bd370d1eedb75db6157d7de3b2110a80f5d4",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/identity/api/AvatarStoragePort.java; assets/AvatarAssetStorage.java validates before createPending and uploads after; PENDING_UPLOAD recovery anchor StalePendingAssetReconciler.java; caller identity/application/ProfileService.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/identity/api/SessionValidity.java",
+      "kind": "doc",
+      "text_hash": "55ff2bc572e08eea862499bfc82986f848408cdbce89c9ac76bd76051b91ebf7",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/identity/api/SessionValidity.java; SpringSessionValidity.java checks the session store AND the SecurityContext account; runtime consumers interview/application/StreamChatTurn.java, ListenInterview.java, voice/web/VoiceWebSocketHandler.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/identity/infrastructure/OAuthClientConfiguration.java",
+      "kind": "line",
+      "text_hash": "a3f3ba3a39619d0d5e8f6d68405f9802ee64317214c6d72ec3de21a01699f2c8",
+      "exception": 3,
+      "proof": "backend/src/main/java/com/prelude/identity/infrastructure/OAuthClientConfiguration.java scope openid, jwkSetUri; resolved Spring Security 7.1.3 OidcIdTokenDecoderFactory.createDecoder resolves ProviderDetails.getJwkSetUri into NimbusJwtDecoder.withJwkSetUri (verified in spring-security-oauth2-client-7.1.3.jar), so omitting the JWK Set URI breaks Google ID-token validation; bean active when Google client-id is configured ."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/interview/infrastructure/persistence/InterviewMessageMapper.java",
+      "kind": "doc",
+      "text_hash": "11c5668cda5446542c5d4f80308d684036b3c884ba8ad879949c3d553d800be7",
+      "exception": 3,
+      "proof": "backend/src/main/java/com/prelude/interview/infrastructure/persistence/InterviewMessageMapper.java; MySQL default REPEATABLE READ freezes consistent reads at the first read while FOR UPDATE is a current read; live callers InterviewMessageService.java and InterviewStageManager.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobFailed.java",
+      "kind": "doc",
+      "text_hash": "068ffb759ca7e1261aea346612e218a718f6ba65e3947fa10374698d18f76403",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobFailed.java; jobs/integration/package-info.java named interface; published only after the atomic transition wins: BackgroundJobService.java and BackgroundJobRecoveryService.java; runtime consumer artifact/application/ReportJobLifecycle.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobRequested.java",
+      "kind": "doc",
+      "text_hash": "e962e190d332d1df23bff8c9858b83f16de89e3e1af93d037dc1a5e1039765fe",
+      "exception": 3,
+      "proof": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobRequested.java; @Externalized target uses RabbitMqConfig.EXCHANGE + JobTypes.REPORT_GENERATE, bound by RabbitMqConfig.java; publishers BackgroundJobService.java and BackgroundJobRecoveryService.java rely on the Modulith registry (pom.xml) instead of RabbitTemplate."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobSucceeded.java",
+      "kind": "doc",
+      "text_hash": "de1733a47192e93f6e9aa8665cf3f716a53b16ec5eb52aee5ab578e8febfe73a",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/jobs/integration/BackgroundJobSucceeded.java; published only when jobStore.complete wins BackgroundJobService.java; runtime consumer artifact/application/ReportJobLifecycle.java."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/OpenAiResponsesChatModel.java",
+      "kind": "doc",
+      "text_hash": "172f241b500f4ecce3766810a8aab4a2565c909d8514c8d43a9ae1ff21d50b63",
+      "exception": 3,
+      "proof": "backend/src/main/java/com/prelude/llm/OpenAiResponsesChatModel.java; pom.xml resolves spring-ai 2.0.1 and spring-ai-openai 2.0.1 contains no Responses ChatModel; active construction SpringAiModelFactory.java; retry excluded there (maxRetries ZERO_RETRIES, SpringAiModelFactory.java) because ModelExecutionService.java owns transport retry."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/api/ModelExecutionPort.java",
+      "kind": "doc",
+      "text_hash": "1a399f59459ff8d7270ba84e98562f5f34d228a1498f2280a16602c8355af827",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/llm/api/ModelExecutionPort.java; caller interview/application/RunInterviewTurn.java owns reading the bytes via AttachmentContextPort.readOwnedContent before constructing the Attachment."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/api/ModelExecutionPort.java",
+      "kind": "doc",
+      "text_hash": "f547fe9cc4e202abebc75071861bd982805bdaa27a3637caebe51e68bbee5e5e",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/llm/api/ModelExecutionPort.java; llm/api/package-info.java named interface; cross-module consumers interview/application/StartInterview.java, artifact/application/GenerateInterviewReport.java, resume/infrastructure/LlmResumeParser.java; execution resolves the frozen SnapshotRow by id (ModelExecutionService.java); docs/backend/architecture.md records \"可变 Configuration 只影响新快照\"."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/api/ModelExecutionSnapshotRef.java",
+      "kind": "doc",
+      "text_hash": "8a48f41706dfde2912a3f91f4611b4f9345d494a77a7995d71ce4f1744555a42",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/llm/api/ModelExecutionSnapshotRef.java; runtime consumer interview/application/StartInterview.java freezes and stores snapshotId on the session; ModelExecutionService.java execute by that id."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/api/SaveConfigurationCommand.java",
+      "kind": "doc",
+      "text_hash": "304a16d168928ff230b417148ff348b110aebb8be50516dfadb9db3afa3f76c7",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/llm/api/SaveConfigurationCommand.java; scope-bound credential reuse rejected unless provider and scope match (ModelProfileService.java); custom protocols reject a blank effective key (ModelProfileService.java)."
+    },
+    {
+      "file": "backend/src/main/java/com/prelude/llm/api/VoiceModelAccessPort.java",
+      "kind": "doc",
+      "text_hash": "968d13dd4bed8448fb29e483d5aba03499d3d2b7fc390b89173170c7cc96f888",
+      "exception": 2,
+      "proof": "backend/src/main/java/com/prelude/llm/api/VoiceModelAccessPort.java; VoiceModelAccessAdapter.java resolves deployment-owned base URL/key; runtime consumer voice/infrastructure/VoiceServiceImpl.java; docs/setup.md states voice does not read chat BYOK."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/artifact/application/GenerateInterviewReportResponseModeTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/artifact/application/GenerateInterviewReportResponseModeTest.java: @SuppressWarnings(\"unchecked\") on ArgumentCaptor.forClass(List.class), a deliberate raw-type captor cast; the javac warning is inherent to the Mockito API and no correctness/safety rule is suppressed."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/assets/AssetDeletionMySqlTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/assets/AssetDeletionMySqlTest.java: generic transactional-proxy helper cast (T) proxy.getProxy; test-only and type-correct by construction."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/assets/infrastructure/MybatisAttachmentStorageTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/assets/infrastructure/MybatisAttachmentStorageTest.java: raw ArgumentCaptor.forClass(LambdaQueryWrapper.class) captor; unchecked warning inherent to Mockito captors."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/identity/web/AuthenticationRateLimitWebTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/identity/web/AuthenticationRateLimitWebTest.java: StubRedis.execute returns (T) results.removeFirst; deliberate test-double generic cast."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/interview/application/InterviewJudgeServiceTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/interview/application/InterviewJudgeServiceTest.java: mock(ValueOperations.class) unchecked assignment in a test fixture."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnRetryTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnRetryTest.java: same raw ValueOperations mock warning."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnVisionAttachmentTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/interview/application/RunInterviewTurnVisionAttachmentTest.java: same raw ValueOperations mock warning."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/llm/web/LlmRateLimitInterceptorRedisTest.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/llm/web/LlmRateLimitInterceptorRedisTest.java: reflection cast of the declared redisScript field to DefaultRedisScript<Long>; unchecked warning inherent to reflection."
+    },
+    {
+      "file": "backend/src/test/java/com/prelude/test/SessionFixtures.java",
+      "kind": "suppression",
+      "text_hash": "4b9c1beb1e34646ff86013313d304312103e4edd99f962c4b26ead47d3890013",
+      "exception": 4,
+      "proof": "backend/src/test/java/com/prelude/test/SessionFixtures.java: raw ScheduledFuture mock returned from the scheduleAtFixedRate stub."
+    },
+    {
+      "file": "frontend/playwright.config.ts",
+      "kind": "line",
+      "text_hash": "7fde280f4dab1ea99587702647806f8e70100745643c33746cc61e82fbb07f39",
+      "exception": "3",
+      "proof": "frontend/playwright.config.ts 的 use 未设置 channel；CI 的浏览器套件在 windows-latest 上运行（.github/workflows/ci.yml）且只安装 chromium（ npx playwright install chromium），visual 套件由该 job 执行；快照以平台命名（frontend/tests/app.surfaces.spec.ts-snapshots/*-win32.png）。channel 一旦设置即改用外部安装的浏览器（frontend/node_modules/playwright-core/types/types.d.ts），因此“不设 channel”是像素一致性的前提。"
+    },
+    {
+      "file": "frontend/scripts/utility-names.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/utility-names.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-architecture.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-architecture.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-governance.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-governance.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-production-bundle.cjs",
+      "kind": "line",
+      "text_hash": "24f577f7511c8175830ceafaaec274586d733b348fe728449ad2926171142c73",
+      "exception": "3",
+      "proof": "构建产物会重命名标识符、保留字符串字面量：production build output pattern 的 import 绑定被压缩为单字母，同文件仍含字面量“数据看板”。LAB_MARKERS 因此只能用字面量（frontend/src/app/main.tsx 的 /components-lab、frontend/src/app/lab/ComponentLab.tsx 的 Component Lab），并在 verify-production-bundle.cjs 校验其仍存在于源码。"
+    },
+    {
+      "file": "frontend/scripts/verify-production-bundle.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-production-bundle.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-cascade.cjs",
+      "kind": "line",
+      "text_hash": "3ca44568b0c49a48b852c56c81825719ee9a1beeac7e87bf1c9b4cbea91595cf",
+      "exception": "3",
+      "proof": "Tailwind 输出的选择器带转义：production build output pattern 中为 `.max-w-\\(--content-reading-max-inline-size\\)`。verify-ui-cascade.cjs 先把反斜杠还原为调用点书写的类名，否则与源码 token 无法匹配。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-cascade.cjs",
+      "kind": "line",
+      "text_hash": "455fa6ee3a13b35fb0f391ec209465e81aee1253b8796375509b8b110cad674d",
+      "exception": "3",
+      "proof": "index.css 在 * {（frontend/src/shared/styles/index.css）与 @layer base之后仍有无层级类规则，如 .ui-button__content > svg、.sr-only；构建产物把工具类收进 @layer utilities（production build output pattern 含 @layer utilities）。按 CSS 级联层语义，无层级声明优先于任何层，故无层级类必须计入覆盖来源。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-cascade.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-ui-cascade.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-guardrails.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-ui-guardrails.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-tokens.cjs",
+      "kind": "block",
+      "text_hash": "2fb4c1c2e1abeb8a69f230bc73c65a1d8c0469377187b15e09c5e6b2710d06dd",
+      "exception": "3",
+      "proof": "Tailwind 把 --<namespace>-<key> 映射为 <utility>-<key>：frontend/src/shared/styles/index.css 的 --spacing-0 对应 production build output pattern 的 .m-0{margin:var(--spacing-0)}， 的 --radius-lg 对应 .rounded-lg{border-radius:var(--radius-lg)}；verify-ui-tokens.cjs 依此只比对命名空间之后的 key。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-tokens.cjs",
+      "kind": "line",
+      "text_hash": "756766d8c6b31b578ca5d328e2aae88080acbc409244f28836f8dc98daf056e1",
+      "exception": "3",
+      "proof": "Base UI 在运行时把这三个变量写到 positioner：frontend/node_modules/@base-ui/react/utils/CommonPositionerCssVars.d.ts --available-height、 --anchor-width、 --transform-origin。verify-ui-tokens.cjs 的引用检查据此豁免无法在源码中断言的变量。"
+    },
+    {
+      "file": "frontend/scripts/verify-ui-tokens.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（frontend/scripts/verify-ui-tokens.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    },
+    {
+      "file": "frontend/src/env.d.ts",
+      "kind": "suppression",
+      "text_hash": "9e6053bfe0d1412e1834a89626c973391849af72e2da803908e0a5ae10704f12",
+      "exception": "4",
+      "proof": "TypeScript 三斜线编译器指令，由 tsc 消费以加载 vite/client 环境类型（frontend/src/env.d.ts；frontend/package.json 的 vp check 运行类型检查；frontend/tsconfig.json 同时声明 vite/client）。"
+    },
+    {
+      "file": "frontend/src/features/analytics/chart-tokens.ts",
+      "kind": "doc",
+      "text_hash": "7db092caf361d624f9799ffd9a766b48d1838410101e4908fb382cb4ecc5be5c",
+      "exception": "3",
+      "proof": "zrender 颜色解析只支持 named/hex/rgb/hsl，color(srgb …) 落入 default 返回（frontend/node_modules/zrender/lib/tool/color.js）；normalizeChartColor 将 srgb 通道转为 rgba（frontend/src/features/analytics/chart-tokens.ts），经 cssVar 进入雷达与趋势图（frontend/src/features/analytics/radar-chart.tsx、trend-chart.tsx）。"
+    },
+    {
+      "file": "frontend/src/features/interview/session-groups.ts",
+      "kind": "doc",
+      "text_hash": "46bc49c610c0536a7e49425cfbe29681adc44d5e294a70805f268c22a388e83d",
+      "exception": "3",
+      "proof": "后端会话列表 SQL 先置顶（backend/src/main/java/com/prelude/interview/infrastructure/persistence/InterviewSessionMapper.java，ORDER BY pinned_at IS NULL, pinned_at DESC, created_at DESC），经 backend/src/main/java/com/prelude/interview/application/InterviewSessionQueryService.java 返回；groupSessions 只按状态过滤以保序（frontend/src/features/interview/session-groups.ts），消费于 frontend/src/features/interview/use-session-list.ts。"
+    },
+    {
+      "file": "frontend/src/features/settings/llm-draft.ts",
+      "kind": "doc",
+      "text_hash": "7642e8611a1bdb00bf0ae6e64f499cf8cf956e74f415ce76af5c1bda7ac8367e",
+      "exception": "3",
+      "proof": "后端将 null/空白 apiKey 视为沿用已存凭据（backend/src/main/java/com/prelude/llm/ModelProfileService.java）；buildLlmPayload 将空白 key 映射为 undefined（frontend/src/features/settings/llm-draft.ts），保存路径 frontend/src/features/settings/use-llm-settings.ts。"
+    },
+    {
+      "file": "frontend/src/shared/brand/BrandMetaballs.tsx",
+      "kind": "line",
+      "text_hash": "9c01f53c1144f25600494059a9ec346de1376c239de93cd90b2b683d657d1915",
+      "exception": "3",
+      "proof": "@paper-design/shaders 声明 speed=0 会停止 rAF（frontend/node_modules/@paper-design/shaders/dist/shader-mount.js）；BrandMetaballs 在 reduced-motion 下置 speed=0（frontend/src/shared/brand/BrandMetaballs.tsx，监听在 25-35）。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "0b514a483fbb129c7b7e5227325123639b8f3e081d5d40f92a124dda73d8c6b4",
+      "exception": "4",
+      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块（ 定义顶层块边界）， 对块内裸绝对长度报错；`.sr-only` 块（index.css）含 1px/-1px 等裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "0bfa5a402fe17f93f53d1f6ac0cac5022f83fd27650a187628fea5a36f4efe76",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility ui-tooltip-positioner（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/overlay.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "12fa21c76a97d9bf3bfe854c24ec9591ef066c2395be56bd303a4eb61ea0abb7",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility login-card（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/auth/LoginPage.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "1814a2f726c07a985e1a17c635b2f40fd6d71a13eac1e4fffc69eef28b87427e",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility field-action（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/field.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "2dedab744de3b60a3e47f203be4c374088c5b97dfa9318e6c17c2997437ff1bb",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility row-label-end（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/position/PositionRow.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "2f19b9170521c5a2958b962b0e5234cf93db52a0e83c7d8c3723a00573973a8e",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility brand-metaballs（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/brand/BrandMetaballs.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "31ed25103e7c015a0e43f8605ae8ffed81463b64aa4c035f6e982167cd2a628d",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility document-sheet（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/report/report-view.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "36d935e622bfbfca87bb771038af30c937474dd3983029f6b984872bb0420d3c",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility nav-item（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/navigation.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "37768cd877b7100bbc540a84f2c951ec1d86c49a7baee596669db517dee7fcee",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility list-row（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/resume/ResumeRow.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "3d16c62679ee959a102e5637e82276f0c67ce108574e266fb67f9fe422888415",
+      "exception": "4",
+      "proof": "frontend/scripts/verify-ui-guardrails.cjs 的正则读取 `/* browser-chrome: ... */` 标记并取其后的选择器， 锁定选择器文本， 拒绝未登记选择器， 拒绝不再覆盖未分层元素选择器的标记；标记后的 `::-ms-reveal, ::-ms-clear` 选择器与锁定项一致且为未分层元素选择器。DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "4f1289accb6e47eab6c8e0a206268d5e967043dfe887c09131f1182eb83faa65",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility generating-title（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/generating-card.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "56e0b077707de776ba192df6b4a51613df1c32ddbe969d067738872ef6e97491",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility empty-state（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/empty-state.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "577f5e0fedfbd8ca21b7eddd4949b675afeea0ebf242962cb6e82583ab585c83",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility ui-select（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/select.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "5f1d99ca54ab826c0988e67fc1022ef5f9879b466003c85974d1773cd8696108",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility ui-button（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/button.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "68cd1062834e2127dbb3f9bdddcb89866612ddd2adbfea3cce1a072363ecae7d",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility confirm-dialog（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/feedback.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "71aa8df27af4c377f46bb31e3e66141721aaca360ae66277deeac870d1a82392",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility ellipsis-progress（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/message.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "766c50851e78d7f580f756ec0f595bb7df5fc92f00fd6235eff283714afc3703",
+      "exception": "4",
+      "proof": "frontend/scripts/verify-ui-guardrails.cjs 的正则读取 `/* browser-chrome: ... */` 标记并取其后的选择器， 锁定选择器文本， 拒绝未登记选择器， 拒绝不再覆盖未分层元素选择器的标记；标记后的 autofill 选择器与锁定项一致且为未分层元素选择器。DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "90e6a5e02a2e8012d5b34bf4656750dc21cbcac31ade0dc5d6d3fa993f01ddfa",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility option-card（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/option-card.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "ba77994aa062400aed7a1c5f742b7095de813873dcda89cd5747def6ccf10910",
+      "exception": "4",
+      "proof": "frontend/scripts/verify-ui-guardrails.cjs 的正则读取 `/* browser-chrome: ... */` 标记并取其后的选择器， 锁定选择器文本， 拒绝未登记选择器， 拒绝不再覆盖未分层元素选择器的标记；标记后的 credentials 按钮选择器与锁定项一致且为未分层元素选择器。DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "bf4c077532bfef3bfeab3be0deb0cf16536764e120625c365070f49a82806eeb",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility session-group（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/interview/session-list.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "cb090ab1b0c1a3ea0e52e9a0f34a2078d1d2865718589c510f87c9d40143a31c",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility voice-meter（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/prompt-bar.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "d09d3620ad2c87e256652efc81d4b3bbdb4c3c67f8b283b44bb03f47f6f79993",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility score-fill（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/score-tile.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "d16fb7f6cc0aa7c368634dae2ace80614134511329b9815c558130bf9f9e53d1",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility sidebar-pane（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/sidebar.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "d908f3f007c3247e95bdc93cdd35d3451028d0d7a5699e882ae1c849c5c3fc54",
+      "exception": "4",
+      "proof": "frontend/scripts/verify-ui-tokens.cjs 跳过含 `geometry-exempt` 的顶层规则块（ 定义顶层块边界）， 对块内裸绝对长度报错；`@utility prompt-bar-attachment-remove` 块（index.css）含 `margin-inline-end: -2px` 裸值，标记处于 active 状态。DESIGN.md 与 docs/quality/ui-quality-system.md 声明该标记。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "e34e38a89e14f316984c6b25b52504204dea199a2220e3687622dadf913e3a87",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility rose-three-loader（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/brand/RoseThree.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "e459cad46bd86045782b546c6874bb7d7521a76a3124e06c9b69c1ef310f5178",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility review-detail-grid（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/report/report-sections.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "e67dd7e6888ff368a9f8676c77d7862783db5935330f746fc3bc55862272a003",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility row-action（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/interview/components/session-row.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "eefae1a7e510864efb9ab7cc1e68992223ac664e32d407655875ff144c894401",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility composer-overlay（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/features/interview/components/InterviewSession.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "fa1597b2f5b89a63eba50689c8ff5845edb83e68087b4a339d04d2cd4df14d59",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility ui-segmented-control（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/segmented-control.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/styles/index.css",
+      "kind": "block",
+      "text_hash": "fd775d04111158044468290c342eacb8a3190698e1765cf9b4eb3b7d68a8798f",
+      "exception": "4",
+      "proof": "@internal 紧邻 @utility workspace-header__title（index.css）；frontend/scripts/verify-ui-guardrails.cjs 的正则将其解析为 ownedFamilies， 对其他文件在 class 位置写该名字报违规；owner frontend/src/shared/ui/page-header.tsx 写出该 class；DESIGN.md 声明该标记约定。"
+    },
+    {
+      "file": "frontend/src/shared/ui/file-input.tsx",
+      "kind": "doc",
+      "text_hash": "a93a5b99212f152256e908e064823312e0fe6b9b19fea41a6edc6dc7353f7342",
+      "exception": "3",
+      "proof": "浏览器 file input 对同一文件不重复触发 change，需清空 value；frontend/src/shared/ui/file-input.tsx 每次选择后清空，活跃消费者 frontend/src/features/interview/components/InterviewSetupComposer.tsx、frontend/src/features/resume/ResumeManagementPanel.tsx、frontend/src/features/profile/ProfilePanel.tsx、frontend/src/features/settings/SettingsModal.tsx。"
+    },
+    {
+      "file": "frontend/src/shared/ui/prompt-bar.tsx",
+      "kind": "doc",
+      "text_hash": "6bc95131ee84357be12dd7807409692609e78a1c2085fc6f1b26d903905e1a31",
+      "exception": "3",
+      "proof": "Base UI Menu.Trigger 的 render 会把 trigger props 合并进给定元素（frontend/node_modules/@base-ui/react/menu/trigger/MenuTrigger.js 使用 useRenderElement）；frontend/src/shared/ui/menu.tsx 使用 Menu.Trigger render={trigger}，PromptBarModelTrigger 在 frontend/src/shared/ui/prompt-bar.tsx 展开 ...props，使用点 frontend/src/features/interview/components/MenuPrimitives.tsx。"
+    },
+    {
+      "file": "frontend/src/shared/ui/prompt-bar.tsx",
+      "kind": "doc",
+      "text_hash": "eaf4bda39adeae420a9d3894ecda7167d8a76fb3c8fbca18815d5254279bf419",
+      "exception": "1",
+      "proof": "Beautiful UI Prompt Bar 的 MIT 归属声明；frontend/beautiful-ui.sources.json 记录上游 slev12397/beautiful-ui revision fa3ed75、license MIT、localPath src/shared/ui/prompt-bar.tsx；frontend/src/shared/ui/prompt-bar.tsx 为 Copyright (c) 2026 Shane Levine / MIT。"
+    },
+    {
+      "file": "frontend/tests/app.surfaces-capture.spec.ts",
+      "kind": "line",
+      "text_hash": "35bdf2ee007925478c03842914424bf2ea9e55dd42cb163e752a0c1774c9ac0c",
+      "exception": "3",
+      "proof": "已提交清单使用 POSIX 分隔符：docs/screenshots/manifest.json 的 surfaces[0] 为 dark/interview/analytics.png；frontend/scripts/surface-manifest.cjs hashSurfaces 以 surface.split('/') 解析，frontend/scripts/verify-evidence.cjs 读取同一文件。Windows 与 Linux 检出共用该文件，故路径分隔符是跨平台契约。"
+    },
+    {
+      "file": "frontend/tests/app.surfaces.spec.ts",
+      "kind": "block",
+      "text_hash": "7385766aa4b22a3aca50efbd9134ae52e2d63cddc3f4deb5f394c732246eb9c0",
+      "exception": "3",
+      "proof": "Playwright addInitScript 在 document 创建之后、页面任何脚本运行之前求值（frontend/node_modules/playwright-core/types/types.d.ts），此时解析器尚未产出元素，document.documentElement 可能为 null；app.surfaces.spec.ts 因此在 document 上观察并使用可选链。"
+    },
+    {
+      "file": "scripts/link-issue.cjs",
+      "kind": "shebang",
+      "text_hash": "ec08692d3622598823e66eb260ded1844a73e09a74ac9d7b4587b4341d19ac67",
+      "exception": "4",
+      "proof": "首行 shebang（scripts/link-issue.cjs）：POSIX 内核 execve 识别 #! 前缀并执行 /usr/bin/env node，shell 与 npm bin 直接执行该文件依赖此行。"
+    }
+  ]
+}

@@ -1,11 +1,6 @@
 import { cn } from '@/shared/lib/cn'
 import type { ReactNode } from 'react'
 
-/**
- * One turn of a conversation: the speaker line above the bubble. Which role says
- * what is the caller's copy — a live turn carries no score or coaching, those
- * belong to the finished report.
- */
 export function MessageBubble({
   side,
   speaker,

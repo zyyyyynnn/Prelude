@@ -306,13 +306,6 @@ public class ModelProfileService {
             try {
                 profileStore.insert(profile);
             } catch (DuplicateKeyException | DeadlockLoserDataAccessException race) {
-                /* Two ways to lose the race for the account's one profile row. The second is not
-                   the foreign key: `findActiveForUpdate` asks for a row that does not exist yet,
-                   so each writer takes a gap lock, and both then want an insert-intention lock in
-                   the same gap — InnoDB breaks that with a deadlock rather than a duplicate key.
-                   A lock-wait timeout is deliberately not folded in here: that is some other
-                   transaction holding the row, and reporting it as "someone saved" would send the
-                   user to refresh a conflict that never happened. */
                 throw BusinessException.revisionConflict("模型配置已被他人修改，请刷新后重试");
             }
         } else {

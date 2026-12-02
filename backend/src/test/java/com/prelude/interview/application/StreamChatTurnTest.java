@@ -17,11 +17,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Long-connection revocation: an SSE stream whose originating Spring Session
- * is revoked stops emitting authenticated business data at the next send
- * boundary instead of continuing the turn.
- */
 class StreamChatTurnTest {
 
     private final InterviewSessionAccess sessionAccess = mock(InterviewSessionAccess.class);
@@ -51,8 +46,6 @@ class StreamChatTurnTest {
 
         streamChatTurn.execute(51L, "回答", false, "auth-session-1", opened[0]);
 
-        /* Neither business frame may leave: the turn's text and the judge result are both
-           authenticated content, and the revocation check sits on the send boundary for both. */
         SessionFixtures.verifyConnectionNeverSends(connection, "message");
         SessionFixtures.verifyConnectionNeverSends(connection, "judge");
         SessionFixtures.verifyConnectionSend(connection, "error", "登录已失效，请重新登录");

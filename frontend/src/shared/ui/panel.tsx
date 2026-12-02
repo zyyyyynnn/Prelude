@@ -3,16 +3,6 @@ import { cn } from '@/shared/lib/cn'
 import { ScrollRegion } from './scroll-region'
 import { Card } from './card'
 
-/**
- * A titled surface: the heading row owns its actions, so a top-right button is
- * flex-centred against the title instead of floating over the surface.
- *
- * `fill` is a full-height surface that scrolls its own body; `card` is a
- * self-contained block that grows with its content, rendered through `Card` so the
- * elevated surface has one owner. `level` keeps the heading
- * outline honest, and the title role follows it: h2 reads as `type-title`,
- * h3 as `type-subtitle`.
- */
 export function Panel({
   title,
   eyebrow,

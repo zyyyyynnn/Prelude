@@ -431,8 +431,6 @@ ALTER TABLE `job_attempt`
   ADD CONSTRAINT `fk_job_attempt_job`
   FOREIGN KEY (`job_id`) REFERENCES `background_job` (`job_id`);
 
--- Spring Modulith 2.1.1 event publication schema (official v2 schema-mysql.sql).
--- Auto schema initialization is disabled; Flyway is the only DDL owner.
 CREATE TABLE IF NOT EXISTS EVENT_PUBLICATION
 (
   ID                     VARCHAR(36) NOT NULL,

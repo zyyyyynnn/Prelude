@@ -36,10 +36,6 @@ function requested(method: string, path: string | RegExp) {
   )
 }
 
-/* `requested()` snapshots a list the page keeps appending to, so reading a positive count
-   straight after a click is a race the local machine usually wins and CI loses — the avatar
-   upload failed exactly that way. Await the count first, then read what was sent. Assertions
-   that a request was *not* made stay synchronous: polling one would make them vacuous. */
 async function sentRequests(method: string, path: string | RegExp, count: number) {
   await expect.poll(() => requested(method, path)).toHaveLength(count)
   return requested(method, path)
@@ -200,8 +196,6 @@ test('@smoke deletes a resume only behind the confirmation', async ({ page }) =>
   await expect(row).toBeVisible()
 
   await dialog.getByRole('button', { name: '删除 数据工程师简历.pdf' }).click()
-  // The confirm sheet is modal, so the row is hidden behind it rather than gone: the thing
-  // worth locking is that nothing has been deleted yet.
   expect(requested('DELETE', /^\/api\/resume\//)).toHaveLength(0)
 
   await page.getByRole('button', { name: '删除', exact: true }).click()

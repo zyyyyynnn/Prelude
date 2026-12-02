@@ -395,6 +395,7 @@ jobs:
           npm run verify:flaky
           npm run verify:ui
           npm run verify:tokens
+          npm run verify:comments
 
       - name: Frontend unit tests
         working-directory: frontend

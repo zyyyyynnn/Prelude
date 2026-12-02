@@ -14,7 +14,6 @@ public interface BackgroundJobMessages {
     record BackgroundJobRef(String jobId, String status) {
     }
 
-    /** Result of an atomic PENDING → RUNNING claim. */
     record ClaimOutcome(boolean claimed, String status, Integer attemptNumber, String reason) {
 
         public static ClaimOutcome start(int attemptNumber) {

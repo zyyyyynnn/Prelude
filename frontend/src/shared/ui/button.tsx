@@ -15,13 +15,10 @@ export function Button({
   ...props
 }: ComponentProps<typeof ButtonPrimitive> & {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  /** One control height; "icon" only makes the box square. */
   size?: 'default' | 'icon'
-  /** Content-driven shape that keeps the default height: a fixed action, or press-and-hold. */
   shape?: 'action' | 'hold'
   loading?: boolean
   pressed?: boolean
-  /** Press-and-hold only: what shows in place of the words while the control is held. */
   held?: ReactNode
 }) {
   const variantClasses = {

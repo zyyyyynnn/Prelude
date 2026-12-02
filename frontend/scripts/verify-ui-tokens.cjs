@@ -51,7 +51,6 @@ function extractBlock(source, selector) {
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length
 
-/* Top-level blocks, because that is the unit a `geometry-exempt` marker speaks for. */
 function topLevelBlocks(text) {
   const blocks = []
   let cursor = 0
@@ -82,9 +81,6 @@ function topLevelBlocks(text) {
   return blocks
 }
 
-/* Declarations with their line numbers. Scanning one line at a time silently misses any
-   value the formatter wrapped across lines, so the sheet's longest geometry values were
-   the ones nobody checked. */
 function declarationsIn(body, firstLine) {
   const stripped = body.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
   const declarations = []
@@ -127,7 +123,6 @@ function eachCheckedDeclaration(files, visit) {
     const relative = path.relative(root, file).replaceAll('\\', '/')
     const text = fs.readFileSync(file, 'utf8')
     for (const block of topLevelBlocks(text)) {
-      // The token sheet is where raw values are *supposed* to live.
       if (/^(?:@theme|:root)\b/.test(block.selector)) continue
       const body = text.slice(block.open, block.close)
       if (body.includes('geometry-exempt') || block.selector.includes('geometry-exempt')) continue
@@ -150,8 +145,6 @@ for (const [token, value] of Object.entries(schema.design_lock_values)) {
   }
 }
 const rootBlock = extractBlock(css, '\n:root {')
-// A scan that silently reads the wrong block is worse than no scan at all: assert the
-// block we are about to audit actually looks like the token sheet.
 if (rootBlock.length < 2000) {
   console.error(
     `UI token verification: FAIL — could not locate the :root token block (got ${rootBlock.length} chars)`,
@@ -185,13 +178,6 @@ for (const file of walkCss(sourceRoot)) {
   }
 }
 
-// ---------------------------------------------------------------- geometry values
-// An absolute length (px/rem) outside the token blocks is a design decision that has
-// escaped the token system. Relative units (%, em, vh, vw) stay legal. A rule may opt
-// out with a `geometry-exempt: <reason>` marker anywhere inside its block, which keeps
-// technique-bound values (forced-colors outlines, the sr-only 1px clip) auditable.
-// Custom properties count: a `--something: 20px` inside a component is the same escape
-// as a raw declaration, and a `var(--token, 0px)` fallback is a default, not a size.
 {
   const absoluteLength = /\d*\.?\d+(?:px|rem)\b/
   const varFallback = /var\(\s*--[\w-]+\s*,[^)]*\)/g
@@ -203,11 +189,6 @@ for (const file of walkCss(sourceRoot)) {
   })
 }
 
-// ---------------------------------------------------------------- stacking and leading
-// A bare `z-index: 1` and a unitless `line-height: 1.2` are the same escape as a raw px:
-// a decision made once, locally, that nothing can point back to. Layers have a scale, and
-// leading has a ladder whose whole rule is that a size implies one height — a fifth value
-// for `--font-size-xs` silently breaks that. `geometry-exempt` still speaks for either.
 {
   const bareNumber = /^[\d.]+$/
   eachCheckedDeclaration(walkCss(sourceRoot), (relative, declaration) => {
@@ -223,10 +204,6 @@ for (const file of walkCss(sourceRoot)) {
   })
 }
 
-// ---------------------------------------------------------------- box sizes
-// `--spacing-*` is the gap ladder. A box that happens to measure a glyph tier has to
-// name the glyph token, otherwise it quietly follows the spacing ladder whenever a gap
-// step moves — which is how an icon box and its glyph stopped agreeing.
 {
   const boxSize = /(?:inline|block)-size$|^(?:min-|max-)?(?:width|height)$/
   const glyphByValue = new Map(
@@ -236,9 +213,6 @@ for (const file of walkCss(sourceRoot)) {
   )
   eachCheckedDeclaration(walkCss(sourceRoot), (relative, declaration) => {
     if (!boxSize.test(declaration.property)) return
-    // Only a box that *is* one spacing step borrows the ladder; a spacing term inside a
-    // derived expression (`calc(control + spacing)`) is a threshold, which is what the
-    // ladder is for.
     const match = declaration.value.match(/^var\((--spacing-[\w-]+)\)$/)
     if (!match) return
     const size = declared.get(match[1])?.trim()
@@ -251,8 +225,6 @@ for (const file of walkCss(sourceRoot)) {
   })
 }
 
-// A reader that quietly finds nothing is worse than no reader: both scans above share it,
-// so assert it actually walked the sheet.
 if (scannedDeclarations < 300) {
   console.error(
     `UI token verification: FAIL — the CSS reader only saw ${scannedDeclarations} declarations`,
@@ -260,10 +232,6 @@ if (scannedDeclarations < 300) {
   process.exit(1)
 }
 
-// ---------------------------------------------------------------- derived tokens
-// A token that exists to contain or align with another measurement is not free to drift
-// away from it. Registering it here keeps the relationship in the contract instead of
-// in a comment: the value must be an expression, and it must name every source token.
 for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
   const value = declared.get(`--${token}`)
   if (!value) {
@@ -280,8 +248,6 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
   }
 }
 
-// A catalogued token nobody consumes is inventory, not a design system: it keeps
-// `verify:tokens` green while the vocabulary drifts away from what screens use.
 {
   const indexCss = fs.readFileSync(path.join(sourceRoot, 'shared', 'styles', 'index.css'), 'utf8')
   const rootBlock = indexCss.match(/\n:root\s*\{([\s\S]*?)\n\}/)
@@ -295,20 +261,12 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
     .map((file) => fs.readFileSync(file, 'utf8'))
     .join('\n')
   const count = (haystack, needle) => haystack.split(needle).length - 1
-  /* `@theme` re-declares several tokens as `--x: var(--x)` so Tailwind keeps the value in
-     sync with the hand-written block. A self-reference is not a consumer: blank those
-     lines out before counting, or every mirrored token looks used forever. */
   const cssWithoutSelfMirrors = cssText.replace(
     /^([ \t]*)(--[a-z0-9-]+):[ \t]*var\(\2\);[ \t]*$/gm,
     (_line, indent) => `${indent}/* self mirror */`,
   )
   for (const match of rootBlock ? rootBlock[1].matchAll(/^ {2}(--[a-z0-9-]+):/gm) : []) {
     const token = match[1]
-    /* A reference is `var(--token)` in CSS, the token's own name in code (the functional
-       atom form `size-(--token)`), or a utility class carrying its key — `--spacing-0`
-       backs `m-0`, `--radius-lg` backs `rounded-lg`, and neither writes the token out.
-       The class test is deliberately loose: under-reporting a dead token is acceptable,
-       deleting one that a class still reads is not. */
     const key = token.replace(/^--/, '')
     /* Tailwind turns `--<namespace>-<key>` into `<utility>-<key>` (`--spacing-0` → `m-0`,
        `--radius-lg` → `rounded-lg`), so the class carries the key after the namespace,
@@ -327,10 +285,6 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
       'breakpoint-',
       'tracking-',
     ]
-    /* Tailwind fans `--color-*` and `--spacing-*` out across many utility prefixes, so
-       those keys can only be matched loosely. The rest map to exactly one prefix, and a
-       loose test there reads an unrelated class: `--radius-2xl` was matched by `text-2xl`
-       and reported as consumed while nothing rounded anything with 24px. */
     const singlePrefixUtility = {
       'radius-': 'rounded',
       'leading-': 'leading',
@@ -355,9 +309,6 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
   }
 }
 
-// ---------------------------------------------------------------- reference check
-// A `var(--x)` or an `atom-(--x)` shorthand whose name nothing ever declares is
-// invalid at computed-value time: the declaration disappears without a trace.
 {
   const declaredAnywhere = new Set(declared.keys())
   const sources = [...walkFiles(sourceRoot, /\.(ts|tsx|css)$/)]
@@ -382,25 +333,11 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
   }
 }
 
-// ---------------------------------------------------------------- markup geometry
-// The CSS reader above cannot see a size that only exists in markup. A Tailwind
-// arbitrary value (`p-[7px]`) and a unitless inline style (`style={{ height: 40 }}`,
-// which React reads as pixels) are the same escape as a raw `px` in the sheet, and
-// nothing used to look at them.
-//
-// Chart-internal geometry is exempt by decision, not by oversight. DESIGN.md records
-// that echarts measurements are sized for the chart's own content — the widest y-axis
-// label, the radar radius — and are not a step on the interface scale, so converting
-// them to `--spacing-*` would dress an unrelated number in a token's clothes. That
-// exemption used to be expressed as "the scanner cannot see it"; it is now a named
-// list, so every entry has to still exist and a new raw number anywhere else fails.
 {
   const absolute = /\d*\.?\d+(?:px|rem)\b/
   const arbitraryValue = /\b[a-z-]+-\[[^\]\s]*\d*\.?\d+(?:px|rem)[^\]]*\]/gi
   const styleBlock = /style=\{\{([^}]*)\}\}/g
 
-  /* Named chart constants allowed to hold unitless numbers (echarts reads them as px).
-     Each entry must still be present: a stale entry is a leftover, not an exemption. */
   const chartGeometryConstants = [
     { file: 'src/features/analytics/chart-geometry.ts', name: 'TREND_GRID' },
     { file: 'src/features/analytics/chart-geometry.ts', name: 'RADAR_GEOMETRY' },
@@ -411,12 +348,6 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
       violations.push(`${file}: chart geometry constant ${name} is gone — drop its allowlist entry`)
   }
 
-  /* The line ranges of the allowlisted declarations, so their numbers can be skipped.
-     Both readers below ask, not just the inline-style one: the range was computed for
-     every entry, but only `style={{…}}` ever consulted it, so an arbitrary value inside
-     an allowlisted block was still reported and the comment's promise was half true.
-     An echarts geometry constant is an object literal, which is precisely where a
-     Tailwind arbitrary value would live if one were ever written there. */
   const allowedRanges = new Map()
   for (const { file, name } of chartGeometryConstants) {
     const text = fs.readFileSync(path.join(root, file), 'utf8')
@@ -466,9 +397,6 @@ for (const [token, sources] of Object.entries(schema.derived_tokens ?? {})) {
       }
     }
   }
-  /* A reader that quietly walks nothing is worse than no reader. It is not a violation
-     count: a tree with no raw markup sizes is exactly the state this rule wants, so the
-     assertion is that the walk happened at all. */
   if (scannedMarkupFiles < 50) {
     console.error(
       `UI token verification: FAIL — the markup reader only walked ${scannedMarkupFiles} files`,

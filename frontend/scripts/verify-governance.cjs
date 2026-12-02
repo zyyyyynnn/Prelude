@@ -73,9 +73,6 @@ function verifyCommits(baseRef = 'origin/main') {
       commits = raw.split(/\r?\n/).filter(Boolean)
     }
   } catch {
-    /* A missing base ref is a checkout problem, not a clean run. Falling back to the last
-       commit here would let a branch of any length pass on the strength of one subject, so the
-       gate says what happened and leaves the step red until the range can be resolved. */
     return [
       `cannot resolve ${baseRef}: fetch the base branch (checkout with fetch-depth: 0) ` +
         'or pass the range explicitly',
@@ -85,7 +82,6 @@ function verifyCommits(baseRef = 'origin/main') {
   const errors = []
   for (const commit of commits) {
     if (isGitHubMergeCommit(commit)) continue
-    // Ignore GitHub auto-merge squash commits that append PR numbers
     const cleanCommit = commit.replace(/\s+\(#[0-9]+\)$/, '')
     const error = validateTitle(cleanCommit)
     if (error) {

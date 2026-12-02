@@ -232,7 +232,6 @@ public final class LlmFixtures {
     }
 
 
-    /** A profile store backed by a mock mapper. */
     public static com.prelude.llm.application.port.ModelProfileStore profileStoreOver(
         ModelProfileMapper profileMapper) {
         return new com.prelude.llm.application.port.ModelProfileStore() {

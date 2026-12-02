@@ -11,8 +11,6 @@ import type { IconGlyph } from '@/shared/ui'
 export type SettingsSection = 'profile' | 'resumes' | 'positions' | 'llm' | 'theme'
 export type SettingsIntent = 'upload-resume' | 'create-position'
 
-/** The one source for the settings sections: order, title and icon. The navigation
- *  column, every panel heading and the component gallery all read this list. */
 export const sections: { key: SettingsSection; title: string; icon: IconGlyph }[] = [
   { key: 'profile', title: '账号资料', icon: RiUserLine },
   { key: 'resumes', title: '简历管理', icon: RiFileTextLine },

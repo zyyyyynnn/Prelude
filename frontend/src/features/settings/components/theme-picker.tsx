@@ -15,10 +15,6 @@ export function ThemePreview({ tone }: { tone: ThemePreference }) {
   )
 }
 
-/** The theme preference set as the settings panel renders it: one row of three, preview above
- *  the words. Option text comes from the caller — the product passes its own labels and the
- *  gallery passes role names — but the geometry and the radio semantics have one owner.
- *  The card itself is the generic `OptionCard`; only the theme vocabulary lives here. */
 export function ThemeChoiceGroup({
   value,
   options,

@@ -1,8 +1,3 @@
-/**
- * The demo harness is a second implementation of server policy. Its Chinese copy must
- * stay aligned with the backend literals it mirrors, or a smoke test can pass against
- * wording the product would never show.
- */
 const fs = require('node:fs')
 const path = require('node:path')
 

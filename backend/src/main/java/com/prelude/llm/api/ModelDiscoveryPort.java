@@ -2,7 +2,6 @@ package com.prelude.llm.api;
 
 import java.util.List;
 
-/** Discovers provider models and capabilities without changing account configuration. */
 public interface ModelDiscoveryPort {
 
     List<ProviderDescriptorView> listModels();

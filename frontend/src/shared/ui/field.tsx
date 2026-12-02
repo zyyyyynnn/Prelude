@@ -58,9 +58,6 @@ export function Field({
   )
 }
 
-/** A control with one or two trailing actions inside its own box. Both class names are
- *  written out on purpose: Tailwind reads class names from source text, so a name
- *  assembled at runtime registers no utility and the whole rule vanishes from the bundle. */
 export function FieldActions({
   actions,
   children,
@@ -83,8 +80,6 @@ export function FieldActions({
   )
 }
 
-/** An icon action that sits inside a field's control box. One label drives both the
- *  tooltip and the accessible name, so they can never drift apart. */
 export function FieldAction({
   label,
   icon,

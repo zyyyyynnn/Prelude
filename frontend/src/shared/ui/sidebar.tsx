@@ -18,11 +18,6 @@ export function SidebarBrand() {
   )
 }
 
-/**
- * One entry of the application rail. While the rail is collapsed the label is
- * dropped and the accessible name moves to a tooltip, so the row keeps its icon
- * hit area and its name at the same time.
- */
 export function SidebarAction({
   label,
   icon,
@@ -92,10 +87,6 @@ export function SidebarToggle({
   )
 }
 
-/** The application rail: one `sidebar-frame` column holding the brand and the
- *  collapse control, the primary action above a divider, the scrolling middle,
- *  then the footer. The product wraps it in the `app-sidebar` shell to pin it to
- *  the viewport; anywhere else it is already the whole rail. */
 export function SidebarFrame({
   collapsed,
   onToggle,
@@ -131,9 +122,6 @@ export function SidebarFrame({
   )
 }
 
-/** One of the two cross-fading rail panes; only the pane matching the rail width is
- *  visible, and the hidden one is removed from the accessibility tree. `sessions`
- *  scrolls the session list, `rail` pins the collapsed icon strip to the bottom. */
 export function SidebarPane({
   kind,
   visible,

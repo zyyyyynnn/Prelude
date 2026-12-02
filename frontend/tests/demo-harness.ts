@@ -197,8 +197,6 @@ export function createDemoState(): DemoState {
         inUse: true,
       },
       {
-        // Deletion is only offered for a resume no session has used, so the demo set needs
-        // one; every other row here is deliberately in use.
         id: 4,
         fileName: '数据工程师简历.pdf',
         createdAt: '2026-09-03T09:15:00+08:00',
@@ -505,7 +503,6 @@ async function respond(route: Route, state: DemoState) {
     const fileName = /filename="([^"]*)"/.exec(raw)?.[1] ?? ''
     if (!fileName.toLowerCase().endsWith('.pdf'))
       return fulfillProblem(route, 400, 'bad_request', '仅支持 PDF 文件')
-    // Filenames starting with 'broken' trigger backend parse failure paths.
     if (fileName.toLowerCase().startsWith('broken'))
       return fulfillProblem(route, 400, 'bad_request', 'PDF 文本提取失败，请检查文件格式')
     const created: DemoResumeRow = {
@@ -624,13 +621,6 @@ function nextId(rows: { id: number }[]): number {
   return rows.reduce((max, row) => Math.max(max, row.id), 0) + 1
 }
 
-/* ── Voice lane ───────────────────────────────────────────────────────────────
-   The realtime voice UI is driven by `useVoiceInterview`, which speaks `/api/ws` and
-   plays the assistant's audio. Both ends are faked here — the transport and the audio
-   sink — so the real client state machine runs frame by frame without an upstream
-   voice provider. The resulting frames are evidence of the client's states and
-   surfaces, never of upstream audio quality. Any other socket, including the dev
-   server's own, is handed straight to the real implementation. */
 export async function installVoiceLane(page: Page) {
   await page.addInitScript(() => {
     interface FakeSocket {
@@ -652,8 +642,7 @@ export async function installVoiceLane(page: Page) {
         players.push(this)
       }
       play() {
-        // Never settles: `speaking` holds until the frame is captured.
-        return new Promise<void>(() => undefined)
+        return Promise.resolve()
       }
       pause() {}
       removeAttribute() {}
@@ -698,9 +687,6 @@ export async function installVoiceLane(page: Page) {
       CLOSED: RealSocket.CLOSED,
     })
 
-    /* The microphone and the analyser are staged too: a headless run has no input device,
-       and the recording frame needs a level to draw. The stub reports a fixed sine, so the
-       meter renders one stable waveform instead of a different one per capture. */
     class FakeVoiceAnalyser {
       fftSize = 256
       frequencyBinCount = 128

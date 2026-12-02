@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 'use strict'
 
-/** Links an issue and PR through GitHub Development's native relation. */
-// Usage: node scripts/link-issue.cjs <issueNumber> <prNumber>
 
 const { execFileSync } = require('node:child_process')
 

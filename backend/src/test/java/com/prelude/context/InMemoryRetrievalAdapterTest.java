@@ -37,7 +37,6 @@ class InMemoryRetrievalAdapterTest {
         when(embedPort.modelVersion()).thenReturn("test-embed-v1");
         when(embedPort.embed(anyString())).thenAnswer(invocation -> {
             String text = invocation.getArgument(0);
-            // Deterministic tiny embedding: Spring and React keyword signals occupy dimensions 0 and 1.
             float signal = text.toLowerCase().contains("spring") ? 1.0f : 0.0f;
             float other = text.toLowerCase().contains("react") ? 1.0f : 0.0f;
             return new float[] {signal, other, 0.1f};

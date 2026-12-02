@@ -87,7 +87,6 @@ async function logIn(page: Page) {
   await expect(page).toHaveURL(/\/interview$/)
 }
 
-// Resting frames move the pointer away unless hover or an open menu is the subject.
 async function visuallyEquivalent(page: Page, existing: string, candidate: string) {
   let previous
   try {
@@ -125,7 +124,6 @@ async function visuallyEquivalent(page: Page, existing: string, candidate: strin
         if (delta > 2) return false
         if (delta > 0) changed += 1
       }
-      // Chromium can vary antialiased pixels by two RGB levels between identical runs.
       return changed / (before.width * before.height) <= 0.001
     },
     { previous: previous.toString('base64'), current: current.toString('base64') },
@@ -186,7 +184,6 @@ async function captureLab(page: Page, theme: Theme, name: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(rose).toHaveAttribute('transform', 'rotate(0.0 50 50)')
   await settle(page)
-  // Expand the lab scroll shell so fullPage captures the complete gallery.
   await page.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.workspace-page')
     const content = document.querySelector<HTMLElement>('.workspace-page__content')
@@ -364,7 +361,6 @@ test.afterAll(async () => {
     throw new Error(`stale surface captures absent from this run: ${stale.join(', ')}`)
   }
 
-  // Compare area/name tails so both themes must expose the same frames.
   const perTheme = new Map(
     themes.map((theme) => [
       theme,

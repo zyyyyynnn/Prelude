@@ -1,9 +1,3 @@
-/**
- * Collects Playwright visual diffs into one folder so a reviewer can open the
- * failed frame, its actual capture and the side-by-side diff without walking
- * `test-results/`. Baselines themselves are still authored only on a Windows
- * workstation via `npm run snapshot:update`.
- */
 const fs = require('node:fs')
 const path = require('node:path')
 

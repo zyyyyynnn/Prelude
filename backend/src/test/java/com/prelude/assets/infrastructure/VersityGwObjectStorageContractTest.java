@@ -22,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfEnvironmentVariable(named = "PRELUDE_S3_SMOKE", matches = "true")
 class VersityGwObjectStorageContractTest {
 
-    @SuppressWarnings("resource")
     private static final GenericContainer<?> VERSITYGW = new GenericContainer<>("versity/versitygw:v1.7.0")
         .withEnv("ROOT_ACCESS_KEY", "prelude-local-key")
         .withEnv("ROOT_SECRET_KEY", "prelude-local-secret")

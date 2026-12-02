@@ -1,11 +1,6 @@
 import { NavItem } from '@/shared/ui'
 import type { ReactNode } from 'react'
 
-/** The settings column: the section list with the one destructive action pinned to its
- *  bottom. Section titles come from the caller — the product passes its own and the gallery
- *  passes role names — but the width, the hairline and the `mt-auto` have one owner, so the
- *  gallery cannot drift away from the panel it is supposed to be showing. The row itself is
- *  the generic `NavItem`; only the settings column's geometry and vocabulary live here. */
 export function SettingsNavigation<TSection extends string>({
   items,
   active,

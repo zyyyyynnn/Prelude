@@ -20,10 +20,6 @@ import {
 } from '@/shared/ui'
 import type { VoiceStatus } from '@/shared/ui'
 
-/** The composer with its wiring left to the caller: what the draft says, whether the
- *  microphone lane is open and what the level meter should read. The live composer
- *  supplies them from the voice channel, the gallery supplies them frozen, so neither of
- *  them owns a second copy of this chrome. */
 export function AnswerComposerSurface({
   answer,
   attachments,
@@ -50,8 +46,6 @@ export function AnswerComposerSurface({
   resumeName?: string
   sending: boolean
   voiceControlsDisabled: boolean
-  /** Present while the microphone lane is open. The text box stays live in both modes: a
-   *  transcript lands there and is only sent once the candidate sends it. */
   voice?: { status: VoiceStatus; recording: boolean; media: MediaStream | null }
   onAnswerChange: (value: string) => void
   onHoldEnd: () => void

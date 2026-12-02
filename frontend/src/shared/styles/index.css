@@ -1,5 +1,4 @@
 @theme {
-  /* Color — re-export the existing :root tokens into Tailwind theme. */
   --color-brand: var(--color-brand);
   --color-accent-solid: var(--color-accent-solid);
   --color-accent-solid-hover: var(--color-accent-solid-hover);
@@ -23,8 +22,6 @@
   --color-coral: var(--color-coral);
   --color-line-decor: var(--color-line-decor);
 
-  /* Spacing — the 4px ladder, exposed as theme keys so p-/gap-/mt- never need a
-     raw value. Icon and control boxes are sized from --ui-glyph-*, not from here. */
   --spacing-0: var(--spacing-0);
   --spacing-xs: var(--spacing-xs);
   --spacing-sm: var(--spacing-sm);
@@ -33,15 +30,12 @@
   --spacing-xl: var(--spacing-xl);
   --spacing-2xl: var(--spacing-2xl);
 
-  /* Radius */
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-full: var(--radius-full);
 
-  /* Typography — text-* and leading-* resolve to the Prelude scale, which
-     replaces Tailwind's default steps rather than sitting beside them. */
   --text-xs: var(--font-size-xs);
   --text-sm: var(--font-size-sm);
   --text-md: var(--font-size-md);
@@ -49,12 +43,6 @@
   --text-xl: var(--font-size-xl);
   --text-2xl: var(--font-size-2xl);
 
-  /* The sizes above are bare values, so Tailwind still supplies a leading for each step
-     from its own default scale and the Prelude ladder is bypassed. Declared here so the
-     numbers are owned and auditable rather than inherited from a dependency; the values
-     are exactly what those steps resolved to before. `md` and `xl` carry none, so those
-     two steps keep inheriting. Moving any of them onto the `--line-height-*` ladder is a
-     rendering change across every screen that uses the step and is not done here. */
   --text-xs--line-height: calc(1 / 0.75);
   --text-sm--line-height: calc(1.25 / 0.875);
   --text-lg--line-height: calc(1.75 / 1.125);
@@ -77,19 +65,15 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
-  /* Shadow */
   --shadow-modal: var(--shadow-modal);
   --shadow-whisper: var(--shadow-whisper);
   --shadow-ring: var(--shadow-ring);
   --shadow-ring-deep: var(--shadow-ring-deep);
 
-  /* Motion */
   --ease-standard: var(--motion-ease-standard);
 
   --tracking-label: var(--tracking-label);
 
-  /* Animation — the thinking ellipsis is exposed as an animate-* atom. The voice meter is
-     driven by the microphone's own level, not a loop. */
   --animate-thinking-ellipsis: thinking-ellipsis var(--motion-duration-thinking) infinite;
 
   @keyframes thinking-ellipsis {
@@ -104,7 +88,6 @@
     }
   }
 
-  /* Default component radius */
   --radius: var(--radius-md);
 }
 
@@ -130,8 +113,6 @@
     ),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paper)' opacity='0.12'/%3E%3Cg fill='none' stroke='%23beb7a8' stroke-opacity='0.2' stroke-width='1'%3E%3Cpath d='M18 42c24 11 51 -5 79 7 20 9 42 12 67 -1'/%3E%3Cpath d='M214 34c17 8 31 3 45 9 15 6 27 5 43 -3'/%3E%3Cpath d='M42 120c17 -7 35 6 57 0 18 -5 36 -3 51 5'/%3E%3Cpath d='M176 138c19 5 35 -7 60 -2 15 3 29 4 46 -5'/%3E%3Cpath d='M26 210c22 7 46 -8 72 4 18 8 33 11 56 1'/%3E%3Cpath d='M182 228c17 -6 36 6 60 1 16 -3 32 -1 51 7'/%3E%3Cpath d='M74 286c18 -8 38 4 57 -1 17 -5 31 -3 48 6'/%3E%3Cpath d='M208 284c13 4 29 -6 47 -2 14 3 28 2 40 -5'/%3E%3C/g%3E%3C/svg%3E");
 
-  /* The paper texture's own tile: it matches the `viewBox` of the SVG in
-     `--bg-paper-filter`, so it belongs to that asset rather than the layout scale. */
   --bg-paper-tile-size: 320px 320px;
 
   --color-text-primary: #141413;
@@ -206,7 +187,6 @@
     box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
 
-  /* ── UI System Tokens ── */
   --font-size-xs: 12px;
   --font-size-sm: 14px;
   --font-size-md: 16px;
@@ -240,15 +220,9 @@
   --ui-glyph-lg: 24px;
   --ui-height-control: 36px;
   --layout-header-block-size: 72px;
-  /* Room the message thread keeps clear of the floating composer. This is a reserve, not
-     the composer's height: measured at 1440px the composer is 162px idle and 202px with a
-     six-line draft, and attachments can add another row. It cannot be derived from the
-     composer because that height is content-driven, so the value is a chosen ceiling and
-     is named as one. */
   --layout-composer-reserve-block-size: 260px;
   --border-width-default: 1px;
 
-  /* ── Layout Semantics ── */
   --layout-viewport-min-inline-size: 320px;
   --layout-page-center-block-offset: 84px;
   --layout-login-card-max-inline-size: 1180px;
@@ -256,8 +230,6 @@
   --layout-login-column-min-inline-size: 320px;
   --layout-login-logo-max-inline-size: 500px;
   --layout-textarea-min-block-size: 104px;
-  /* The option list is a scroll container with no padding or border of its own, and its
-     rows are one control tall, so this is exactly ten visible rows and no more. */
   --layout-select-list-max-block-size: calc(var(--ui-height-control) * 10);
   --layout-dialog-max-inline-size: 960px;
   --layout-confirm-max-inline-size: 420px;
@@ -266,9 +238,6 @@
   --tracking-caps: 0.18em;
 
   --layout-sidebar-inline-size: 260px;
-  /* The collapsed rail holds exactly one control row: the action's own 36px box
-     plus the gutter it sits in, plus the frame's single inline border. Derived so
-     the container can never drift away from the row it has to contain. */
   --layout-sidebar-collapsed-inline-size: calc(
     var(--ui-height-control) + var(--spacing-sm) * 2 + var(--border-width-default)
   );
@@ -298,21 +267,14 @@
   --layout-avatar-inline-size: 82px;
   --layout-brand-mark-inline-size: 72px;
 
-  /* ── Content Semantics ── */
   --content-message-max-inline-size: 72ch;
   --content-message-bubble-max-inline-size: min(80%, var(--content-message-max-inline-size));
   --content-reading-max-inline-size: 68ch;
   --content-tooltip-max-inline-size: 20rem;
 
-  /* ── Component Semantics ── */
   --ui-segmented-item-min-inline-size: 80px;
   --ui-control-inset: 2px;
 
-  /* ── Layer Semantics ── */
-  /* Content sitting above decoration belonging to the same box — a segmented control's
-     buttons over its sliding thumb, a card's text over its own wash. Two sites, one
-     concept, previously spelled `z-index: 1` in one place and a private custom property
-     in the other. */
   --z-index-local-content: 1;
   --z-index-local-raised: 2;
   --z-index-workspace-composer: 10;
@@ -385,9 +347,6 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* Only the face belongs to the element: size, weight and colour come from a
-     typographic role, so a bare label still reads on-brand without out-voting
-     `type-*` from the utilities layer. */
   label,
   button,
   input,
@@ -396,7 +355,6 @@
     font-family: var(--font-serif);
   }
 
-  /* Base layer so a component can pick its own text colour. */
   button,
   input,
   select,
@@ -409,8 +367,6 @@
     text-decoration: none;
   }
 
-  /* One reset for flow elements, so a typographic role never carries margin and a
-     layout atom (mt-*, mb-*) always wins without depending on emitted order. */
   h1,
   h2,
   h3,
@@ -439,16 +395,6 @@ html.is-theme-transitioning {
   --motion-duration-slow: 0s;
 }
 
-/*
- * Focus contract
- * - fields always expose one existing 1px boundary;
- * - actions expose a semantic keyboard-only state;
- * - pointer focus and browser chrome function keys never create a residual halo;
- * - selected/open/active remain component-owned states.
- *
- * The outline is reserved transparent so the UA `:focus-visible` ring cannot take over
- * the box; forced colours recolour that same reserved outline.
- */
 @utility ui-field-control {
   width: 100%;
   border: var(--border-width-default) solid var(--color-border-warm);
@@ -540,14 +486,11 @@ html.is-theme-transitioning {
   place-items: center;
 }
 
-/* Full-bleed anonymous shell: owns the viewport fill and its surface. */
 @utility page--viewport {
   min-height: 100vh;
   background: var(--color-bg);
 }
 
-/* Same fill under a chrome band: owns only the inset min-height, so a page may
-   combine it with `page--center` and a call-site background without a cascade fight. */
 @utility page--inset-viewport {
   min-height: calc(100vh - var(--layout-page-center-block-offset));
 }
@@ -577,8 +520,6 @@ html.is-theme-transitioning {
   box-shadow: var(--shadow-brand-metaballs);
 }
 
-/* Size belongs to the call site: an unlayered width here would outrank any
-   `size-*` atom and silently pin the mark to one step. */
 /* @internal src/shared/brand/RoseThree.tsx */
 @utility rose-three-loader {
   display: inline-block;
@@ -697,20 +638,16 @@ html.is-theme-transitioning {
   align-items: center;
   margin-top: var(--spacing-lg);
 }
-/* Custom scrollbar for scrollable areas */
 @utility scrollable {
   scrollbar-width: thin;
   scrollbar-color: var(--color-ring) transparent;
 }
 
-/* A border-only preview frame for the component gallery: not the elevated card. */
 @utility demo-frame {
   border-radius: var(--radius-lg);
   border: var(--border-width-default) solid var(--color-border);
 }
 
-/* Workspace layout shell and its header band: named chrome in the utility registry so
-   call sites may override geometry. */
 @utility workspace-page {
   flex: 1;
   display: flex;
@@ -734,7 +671,6 @@ html.is-theme-transitioning {
   flex-shrink: 0;
   box-sizing: border-box;
 }
-/* The active interview shell: one header band plus a scrolling body on the page background. */
 /* @internal src/features/interview/components/InterviewSession.tsx */
 @utility workspace-active {
   display: flex;
@@ -783,8 +719,6 @@ html.is-theme-transitioning {
   gap: var(--spacing-lg);
 }
 
-/* ── Grid & Form Elements ── */
-/* Autofill paint is covered by the field's own surface (`appearance: none`). */
 /* browser-chrome: the autofill paint must not leak through the field surface */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
@@ -795,7 +729,6 @@ textarea:-webkit-autofill:focus {
   transition: none;
 }
 
-/* Native password decorations sit inside the control box; the product draws its own. */
 /* browser-chrome: Blink/Edge draw reveal/clear inside the control box */
 input[type='password']::-ms-reveal,
 input[type='password']::-ms-clear {
@@ -807,9 +740,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   display: none;
 }
 
-/* The application frame is a registered utility for the same reason as the page
-   shells above: it owns the viewport height, and an unlayered class declaring it
-   would silently outrank anything a call site wrote. */
 @utility app-layout {
   display: flex;
   height: 100vh;
@@ -863,7 +793,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Icons inside a control are sized here, never by a per-call-site size prop. */
 .ui-button__content > svg,
 .field-action > svg,
 .row-action > svg,
@@ -917,8 +846,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
     appearance: none;
   }
 
-  /* A field that carries trailing icon actions reserves room for them through
-     --field-trailing-gutter, which the wrapping layout element declares. */
   padding-inline-end: calc(var(--spacing-md) + var(--field-trailing-gutter, 0px));
 }
 
@@ -954,8 +881,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
 @utility ui-textarea {
   min-height: var(--layout-textarea-min-block-size);
   padding: var(--spacing-md);
-  /* Field geometry is owned by the design system; the browser resizer grip is chrome
-     the pixel oracle would otherwise paint into every textarea corner. */
   resize: none;
 }
 /* @internal src/shared/ui/overlay.tsx */
@@ -1072,8 +997,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* The owner wraps the caller's glyph in a span, so this stays out of the layout and the svg
-   remains the grid item it was before — the colour still inherits, the box still sizes. */
 @utility ui-menu__icon--leading {
   display: contents;
   color: var(--color-text-tertiary);
@@ -1084,9 +1007,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* A quiet card sunk into a surface: one radius, one fill, one padding. Two sizes because
-   the report blocks and the score tiles genuinely differ, but the inset itself is one
-   decision — it had been written out five times with three different atom orders. */
 @utility inset-card {
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-muted);
@@ -1261,15 +1181,11 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font-family: var(--font-serif);
   user-select: none;
 
-  /* Held is a state that lasts seconds, not a click: a positional nudge would read as the
-     control sitting out of line with its neighbours. The deepened ring carries it instead,
-     alongside the meter that replaces the words. */
   &[data-pressed] {
     box-shadow: var(--shadow-ring-deep);
   }
 }
 
-/* The workspace shell is full-bleed: the caller owns padding and its own regions. */
 @utility ui-dialog--workspace {
   padding: 0;
   max-inline-size: min(var(--layout-dialog-max-inline-size), 90vw);
@@ -1364,7 +1280,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Confirmation shares the dialog chrome; only its measure and action row differ. */
 /* @internal src/shared/ui/feedback.tsx */
 @utility confirm-dialog {
   --dialog-max-inline-size: var(--layout-confirm-max-inline-size);
@@ -1417,9 +1332,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   border-radius: var(--radius-md);
   background: var(--color-surface-muted);
 
-  /* The thumb keeps the cell width so it stays concentric with the track: inset by
-     --ui-control-inset on every side, its radius is the track radius minus that
-     inset, so the gutter reads as an even ring instead of a cropped pill. */
   &::before {
     position: absolute;
     inset-block: var(--ui-control-inset);
@@ -1461,14 +1373,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* ==========================================================================
-   Composite utilities.
-   These patterns compose token values in ways stock utilities cannot express
-   (multi-value shorthands embedding var(), auto-fit/minmax tracks, a logical
-   border whose width comes from a token). Naming rule: a utility that only
-   composes generic tokens gets a generic name; one that bakes in a specific
-   owner's layout token carries that owner's prefix so the coupling is visible.
-   ========================================================================== */
 @utility truncate-title {
   min-inline-size: 0;
   overflow: hidden;
@@ -1526,10 +1430,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Type scale. Each role fixes family, weight, size, leading and colour
-   together, so a screen picks a role instead of improvising a pairing.
-   Leading is bound to size deliberately: the pre-scale code paired
-   --font-size-xs with four different line-heights. */
 @utility type-eyebrow {
   color: var(--color-text-tertiary);
   font: var(--font-weight-medium) var(--font-size-xs)/var(--line-height-tight) var(--font-serif);
@@ -1547,14 +1447,11 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font: var(--font-weight-medium) var(--font-size-lg)/var(--line-height-tight) var(--font-serif);
 }
 
-/* The one title that scales with the viewport: auth and terminal pages. */
 @utility type-hero {
   color: var(--color-text-primary);
   font: var(--font-weight-medium) var(--font-size-2xl)/var(--line-height-display) var(--font-serif);
 }
 
-/* The document counterpart of `type-hero`: a report opens on a fixed display title, not
-   one that grows with the window, because the same sheet has to hold on paper. */
 @utility type-document-title {
   color: var(--color-text-primary);
   font: var(--font-weight-medium) var(--font-size-xl)/var(--line-height-display) var(--font-serif);
@@ -1575,10 +1472,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font: var(--font-weight-regular) var(--font-size-sm)/var(--line-height-relaxed) var(--font-sans);
 }
 
-/* Reading copy at the copy leading rather than the relaxed one `type-body` uses. Declared
-   property-by-property rather than with the `font:` shorthand on purpose: the shorthand
-   always sets a weight and a leading, and the eleven call sites this replaces spelled the
-   role as bare utility classes that set neither, so both stay inherited exactly as before. */
 @utility type-copy {
   color: var(--color-text-secondary);
   font-family: var(--font-sans);
@@ -1586,12 +1479,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   line-height: var(--line-height-copy);
 }
 
-/* A serif caption at the tertiary weight of colour: report figure captions and the
-   timestamp beside a chat bubble. The leading names Tailwind's own `--text-xs` step
-   rather than the `--line-height-*` ladder: this project maps `--text-xs` to a bare size,
-   so `text-xs` silently carries Tailwind's default 1.3333 leading, and the call sites this
-   replaces inherited exactly that. Moving the caption onto the ladder is a deliberate
-   rendering change and is not what this promotion is for. */
 @utility type-caption {
   color: var(--color-text-tertiary);
   font-family: var(--font-serif);
@@ -1606,9 +1493,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   line-height: var(--text-xs--line-height);
 }
 
-/* Reading copy set to the report's own measure, so the width is not a layout decision
-   every report section re-makes. `type-lead` carries the lead measure; this carries the
-   report one, and it keeps the copy leading rather than the relaxed one. */
 @utility type-reading {
   color: var(--color-text-secondary);
   font-family: var(--font-sans);
@@ -1623,18 +1507,12 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font: var(--font-weight-regular) var(--font-size-xs)/var(--line-height-compact) var(--font-sans);
 }
 
-/* Body text set to the reading measure a lead paragraph gets, so the measure is not a
-   layout decision every page re-makes. Same face as `type-body`; only the width differs. */
 @utility type-lead {
   color: var(--color-text-secondary);
   font: var(--font-weight-regular) var(--font-size-sm)/var(--line-height-relaxed) var(--font-sans);
   max-inline-size: var(--layout-lead-max-inline-size);
 }
 
-/* Declares how many trailing icon actions a field reserves room for. The wrapper
-   is a grid so the control fills it exactly: as an inline block it would sit on a
-   text baseline and the box would grow taller than the control, mis-centring any
-   absolutely placed action inside it. */
 /* @internal src/shared/ui/field.tsx */
 @utility field-actions-* {
   position: relative;
@@ -1650,8 +1528,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font: var(--font-weight-regular) var(--font-size-xs)/var(--line-height-compact) var(--font-sans);
 }
 
-/* Elevation. Tailwind's shadow-* namespace is reserved for palette colors by
-   the UI lint, so a token shadow is reached through an elevation class. */
 @utility elevated-modal {
   box-shadow: var(--shadow-modal);
 }
@@ -1660,9 +1536,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   box-shadow: var(--shadow-ring);
 }
 
-/* A row whose label takes the remaining space and whose trailing content keeps
-   its own width. Baseline alignment and gap stay at the call site because both
-   vary per surface. */
 @utility label-end-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1678,8 +1551,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Report column tracks: every report band flows its children into as many
-   reading columns as fit the report minimum, gaps stay per band. */
 @utility document-columns {
   display: grid;
   grid-template-columns: repeat(
@@ -1688,7 +1559,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   );
 }
 
-/* A report page: one bordered, elevated sheet the reader can print or save. */
 /* @internal src/features/report/report-view.tsx */
 @utility document-sheet {
   padding: var(--spacing-2xl);
@@ -1698,7 +1568,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   box-shadow: var(--shadow-whisper);
 }
 
-/* A question-review row: a fixed-minimum term beside a flowing definition. */
 /* @internal src/features/report/report-sections.tsx */
 @utility review-detail-grid {
   display: grid;
@@ -1706,7 +1575,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   gap: var(--spacing-md);
 }
 
-/* Filled portion of a score track: one width step per point on the 0-10 scale. */
 /* @internal src/shared/ui/score-tile.tsx */
 @utility score-fill {
   display: block;
@@ -1811,20 +1679,12 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Fields sit side by side once there is room. Each one keeps its own height:
-   stretching them would let a taller neighbour (a textarea, a hint line) pull a
-   short field's control row open, so its trailing actions stop centring on the
-   control and the label-to-control gap grows past the bound-pair step. */
 @utility form-grid {
   display: grid;
   align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(var(--layout-form-field-min-inline-size), 1fr));
 }
 
-/* Chrome for a trailing icon action inside a text field. Placement is left to
-   the call site so one, two or zero buttons all sit in the same wrapper. The
-   box is inset from the control edge so its hover fill stays concentric with
-   the field border instead of covering it. */
 /* @internal src/shared/ui/field.tsx */
 @utility field-action {
   display: grid;
@@ -1842,13 +1702,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* ==========================================================================
-   Print policy for the interview report.
-   This is document-level behaviour, not a component style: printing has to
-   hide the whole application chrome and hand the page to a single export
-   surface, which no per-element utility can express. The report's own print
-   tweaks (hidden carousel, revealed stages, break-inside) stay at call sites.
-   ========================================================================== */
 @media print {
   @page {
     size: A4;
@@ -1887,16 +1740,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* ==========================================================================
-   Application rail.
-   Ordering contract for this sheet: a custom @utility always wins over a core
-   atom for the same property, and a later @utility block wins over an earlier
-   one. Variant utilities therefore follow the base they specialise, and a call
-   site must never try to override a utility with a core atom.
-   ========================================================================== */
-/* The rail's own box: width, surface and the collapse transition. `SidebarFrame`
-   renders it, so the column the product draws and the column the gallery draws are
-   the same column — same border, same width, same 36px row inside it. */
 /* @internal src/shared/ui/sidebar.tsx */
 @utility sidebar-frame {
   display: flex;
@@ -1913,17 +1756,12 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* The rail's content scope: the icon metrics every action inherits and the
-   collapse state its labels and brand read. */
 /* @internal src/shared/ui/sidebar.tsx */
 @utility sidebar-rail {
-  /* The action paints its own focus ring with its border, so centring the glyph
-     has to give that border back: (control − glyph − 2 × border) / 2. */
   --sidebar-btn-padding-inline: calc(
     (var(--ui-height-control) - var(--ui-glyph-md) - var(--border-width-default) * 2) / 2
   );
 
-  /* Text that only exists while the rail is expanded fades out as one set. */
   & [data-sidebar-label] {
     display: inline-block;
     flex-shrink: 0;
@@ -1955,9 +1793,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* What only a full-height, page-anchored rail can declare. It exists to hold one
-   `sidebar-frame` column at viewport height, and it is the shell that stretches
-   that column — the frame stays content-sized wherever else it is rendered. */
 @utility app-sidebar {
   position: sticky;
   inset-block-start: 0;
@@ -2017,8 +1852,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
     transition: opacity var(--motion-duration-base) var(--motion-ease-standard);
   }
 
-  /* The two glyphs are stacked and swapped by the button's own state, so the
-     toggle needs no ancestor to decide which one shows. */
   &:not([data-collapsed='true']) [data-toggle-icon='fold'] {
     opacity: 1;
   }
@@ -2086,9 +1919,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Two panes share one slot and cross-fade as the rail collapses. Both inline
-   edges are pinned so the slot's own box decides the width — a pane that
-   re-declared the rail width by hand drifted a border's worth behind it. */
 /* @internal src/shared/ui/sidebar.tsx */
 @utility sidebar-pane {
   position: absolute;
@@ -2136,7 +1966,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* The session row owns the surface its trailing actions mask against. */
 @utility session-row-host {
   --session-row-surface: var(--color-surface);
 
@@ -2243,12 +2072,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* ==========================================================================
-   Interview surface composites.
-   The prompt bar, the report-generating card and the message thread are the
-   three places where a control's geometry is derived from another control's
-   geometry, so they stay named utilities rather than long atom strings.
-   ========================================================================== */
 /* @internal src/shared/ui/prompt-bar.tsx */
 @utility prompt-bar-surface {
   display: flex;
@@ -2316,14 +2139,10 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* Width policy for the prompt-bar controls that must not take the default
-   control floor; they override prompt-bar-control as named variants. */
 @utility prompt-bar-control-toggle {
   min-inline-size: auto;
 }
 
-/* A prompt control whose content is text rather than an icon: it drops the
-   icon-button floor and takes the shared truncation measure instead. */
 @utility prompt-bar-control-text {
   inline-size: auto;
   min-inline-size: 0;
@@ -2377,10 +2196,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* The microphone's level, drawn inside the hold control. The analyser writes one custom
-   property and every bar scales by its own factor, so the row reads as a waveform instead
-   of one pumping block. The floor keeps the control legible as "recording" before any
-   audio arrives, and under reduced motion the meter stops sampling rather than animating. */
 /* @internal src/shared/ui/prompt-bar.tsx */
 @utility voice-meter {
   --voice-level: 0.2;
@@ -2459,7 +2274,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   font-family: var(--font-sans);
 }
 
-/* An indeterminate wait is shown as a typing ellipsis, never a spinner. */
 /* @internal src/shared/ui/message.tsx */
 @utility ellipsis-progress {
   &::after {
@@ -2478,7 +2292,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* The composer floats over the thread, so it is inert except for its own child. */
 /* @internal src/features/interview/components/InterviewSession.tsx */
 @utility composer-overlay {
   position: absolute;
@@ -2494,7 +2307,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   }
 }
 
-/* safe center keeps the first line reachable when the empty state overflows. */
 @utility workspace-empty {
   display: flex;
   flex: 1;
@@ -2504,14 +2316,10 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   padding: var(--spacing-2xl);
 }
 
-/* Reserve room for the scrollbar so content never shifts when it appears. */
 @utility gutter-stable {
   scrollbar-gutter: stable;
 }
 
-/* The honeypot field a form shows only in the mode that needs it: present in the
-   layout so the form does not reflow when it appears, invisible and inert until
-   then. Named for what it does rather than for the feature that first wanted it. */
 .honeypot-field {
   visibility: hidden;
   opacity: 0;

@@ -26,10 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
-/**
- * Every row type a mapper reads must name its table explicitly, and that table must
- * still exist in the schema the migrations build.
- */
 class MapperTableNameTest {
 
     private static final Pattern CREATED_TABLE =
