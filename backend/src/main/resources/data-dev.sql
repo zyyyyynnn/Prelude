@@ -452,4 +452,5 @@ SELECT
     ELSE NULL
   END
 FROM interview_turn turn
-JOIN interview_message candidate ON candidate.id = turn.user_message_id;
+JOIN interview_message candidate ON candidate.id = turn.user_message_id
+WHERE turn.account_id = @demo_account_id;

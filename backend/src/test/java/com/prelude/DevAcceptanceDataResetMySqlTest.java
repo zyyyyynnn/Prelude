@@ -54,6 +54,7 @@ class DevAcceptanceDataResetMySqlTest {
     private BackgroundJobService jobs;
 
     private Long preservedAccountId;
+    private Long preservedSessionId;
     private Long trackedDemoAssetId;
 
     @AfterEach
@@ -61,9 +62,15 @@ class DevAcceptanceDataResetMySqlTest {
         if (trackedDemoAssetId != null) {
             jdbcTemplate.update("DELETE FROM asset WHERE id = ?", trackedDemoAssetId);
         }
+        if (preservedSessionId != null) {
+            jdbcTemplate.update("DELETE FROM interview_session WHERE id = ?", preservedSessionId);
+        }
         if (preservedAccountId == null) {
             return;
         }
+        jdbcTemplate.update("DELETE FROM model_execution_snapshot WHERE account_id = ?", preservedAccountId);
+        jdbcTemplate.update("DELETE FROM model_profile WHERE account_id = ?", preservedAccountId);
+        jdbcTemplate.update("DELETE FROM resume WHERE account_id = ?", preservedAccountId);
         jdbcTemplate.update("DELETE FROM position_template WHERE account_id = ?", preservedAccountId);
         jdbcTemplate.update("DELETE FROM asset WHERE account_id = ?", preservedAccountId);
         jdbcTemplate.update("DELETE FROM user_account WHERE id = ?", preservedAccountId);
@@ -84,7 +91,7 @@ class DevAcceptanceDataResetMySqlTest {
             "probe-hash",
             "reset-probe-" + suffix + "@example.test"
         );
-        jdbcTemplate.update(
+        long preservedPositionId = insertAndReturnId(
             "INSERT INTO position_template (account_id, name, system_prompt) VALUES (?, ?, 'preserve me')",
             preservedAccountId,
             "reset-probe-position-" + suffix
@@ -93,6 +100,43 @@ class DevAcceptanceDataResetMySqlTest {
             "INSERT INTO asset (account_id, kind, object_key, media_type, byte_size, status) VALUES (?, 'attachment', ?, 'text/plain', 12, 'READY')",
             preservedAccountId,
             "reset-probe/" + suffix
+        );
+        long preservedResumeId = insertAndReturnId(
+            "INSERT INTO resume (account_id, file_name, raw_text, parsed_skills, parsed_projects) VALUES (?, 'preserve.pdf', 'preserve me', '[]', '[]')",
+            preservedAccountId
+        );
+        long preservedProfileId = insertAndReturnId(
+            "INSERT INTO model_profile (account_id, provider, model, reasoning_level, effective_parameters_json, fallback_capabilities_json) VALUES (?, 'deepseek', 'deepseek-v4-pro', 'AUTO', '{}', '[]')",
+            preservedAccountId
+        );
+        long preservedSnapshotId = insertAndReturnId(
+            "INSERT INTO model_execution_snapshot (account_id, profile_id, provider, model, reasoning_level, effective_parameters_json, capability_version, model_capability_json, fallback_capabilities_json) VALUES (?, ?, 'deepseek', 'deepseek-v4-pro', 'AUTO', '{}', ?, '{}', '[]')",
+            preservedAccountId,
+            preservedProfileId,
+            CAPABILITY_VERSION
+        );
+        preservedSessionId = insertAndReturnId(
+            "INSERT INTO interview_session (account_id, resume_id, position_id, target_position, model_execution_snapshot_id, status) VALUES (?, ?, ?, 'preserve me', ?, 'ongoing')",
+            preservedAccountId,
+            preservedResumeId,
+            preservedPositionId,
+            preservedSnapshotId
+        );
+        long preservedMessageId = insertAndReturnId(
+            "INSERT INTO interview_message (session_id, role, content, seq_num, assessment_status) VALUES (?, 'user', 'preserve me', 0, 'PENDING')",
+            preservedSessionId
+        );
+        long preservedTurnId = insertAndReturnId(
+            "INSERT INTO interview_turn (account_id, session_id, user_message_id, status, started_at) VALUES (?, ?, ?, 'STARTED', NOW())",
+            preservedAccountId,
+            preservedSessionId,
+            preservedMessageId
+        );
+        long preservedAssessmentId = insertAndReturnId(
+            "INSERT INTO interview_assessment (account_id, turn_id, user_message_id, status) VALUES (?, ?, ?, 'PENDING')",
+            preservedAccountId,
+            preservedTurnId,
+            preservedMessageId
         );
 
         jdbcTemplate.update(
@@ -214,6 +258,7 @@ class DevAcceptanceDataResetMySqlTest {
         assertThat(count("SELECT COUNT(*) FROM user_account WHERE id = ?", preservedAccountId)).isOne();
         assertThat(count("SELECT COUNT(*) FROM position_template WHERE account_id = ?", preservedAccountId)).isOne();
         assertThat(count("SELECT COUNT(*) FROM asset WHERE id = ?", preservedAssetId)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM interview_assessment WHERE id = ? AND turn_id = ?", preservedAssessmentId, preservedTurnId)).isOne();
         ExceptionFixtures.assertBusinessException(() -> jobs.dispatchedJob(oldJobId), "job_not_found")
             .hasFieldOrPropertyWithValue("status", 404);
     }
