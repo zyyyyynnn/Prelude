@@ -39,7 +39,7 @@ export function failedUserMessage(
   messages: InterviewMessageRecord[] | undefined,
   content: string,
   retryOfMessageId?: number,
-) {
+): InterviewMessageRecord | undefined {
   if (retryOfMessageId != null) return messages?.find((item) => item.id === retryOfMessageId)
   return [...(messages ?? [])]
     .reverse()
