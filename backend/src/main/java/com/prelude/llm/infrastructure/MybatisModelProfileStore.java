@@ -1,7 +1,6 @@
 package com.prelude.llm.infrastructure;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.prelude.llm.application.port.ModelProfileStore;
 import com.prelude.llm.application.port.ModelProfileStore.ProfileRow;
 import com.prelude.llm.infrastructure.persistence.ModelProfileEntity;
@@ -34,27 +33,19 @@ public class MybatisModelProfileStore implements ModelProfileStore {
 
     @Override
     public ProfileRow insert(ProfileRow row) {
-        ModelProfileEntity profile = new ModelProfileEntity();
-        apply(profile, row);
-        profileMapper.insert(profile);
+        ModelProfileEntity profile = toEntity(row);
+        profileMapper.insertProfile(profile);
         return toRow(profile);
     }
 
     @Override
     public void update(ProfileRow row) {
-        profileMapper.update(null, new LambdaUpdateWrapper<ModelProfileEntity>()
-            .eq(ModelProfileEntity::getId, row.id())
-            .set(ModelProfileEntity::getProvider, row.provider())
-            .set(ModelProfileEntity::getModel, row.model())
-            .set(ModelProfileEntity::getCredentialId, row.credentialId())
-            .set(ModelProfileEntity::getCustomEndpointUrl, row.customEndpointUrl())
-            .set(ModelProfileEntity::getReasoningLevel, row.reasoningLevel())
-            .set(ModelProfileEntity::getEffectiveParametersJson, row.effectiveParametersJson())
-            .set(ModelProfileEntity::getModelCapabilityJson, row.modelCapabilityJson())
-            .set(ModelProfileEntity::getFallbackCapabilitiesJson, row.fallbackCapabilitiesJson()));
+        profileMapper.updateProfile(toEntity(row));
     }
 
-    private void apply(ModelProfileEntity profile, ProfileRow row) {
+    private ModelProfileEntity toEntity(ProfileRow row) {
+        ModelProfileEntity profile = new ModelProfileEntity();
+        profile.setId(row.id());
         profile.setAccountId(row.accountId());
         profile.setProvider(row.provider());
         profile.setModel(row.model());
@@ -64,6 +55,7 @@ public class MybatisModelProfileStore implements ModelProfileStore {
         profile.setModelCapabilityJson(row.modelCapabilityJson());
         profile.setFallbackCapabilitiesJson(row.fallbackCapabilitiesJson());
         profile.setCredentialId(row.credentialId());
+        return profile;
     }
 
     private ProfileRow toRow(ModelProfileEntity profile) {
