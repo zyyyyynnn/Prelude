@@ -1142,9 +1142,117 @@ test('@smoke restores the authoritative session after stream failure under Stric
   await expect(page.getByText('这条乐观消息必须回滚')).toBeVisible()
   releaseFailure()
   await failureResponse
-  await expect(page.getByText('流式服务暂不可用')).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('流式服务暂不可用')
   await expect(page.getByText('这条乐观消息必须回滚')).toHaveCount(0)
   await expect(page.getByText('服务端权威消息')).toBeVisible()
+})
+
+test('@smoke surfaces a failed turn until retry and retries the accepted message', async ({
+  page,
+}) => {
+  const state: ApiState = {
+    requests: [],
+    session: {
+      sessionId: 11,
+      targetPosition: '平台工程师',
+      status: 'ongoing',
+      currentStage: 'technical',
+      summaryReport: null,
+      stages: [],
+      messages: [{ id: 1, role: 'assistant', content: '请继续回答。' }],
+      resumeId: 1,
+      positionId: 1,
+      attachments: [],
+    },
+  }
+  await installApi(page, state)
+  const chatRequests: Array<{ content: string; retryOfMessageId?: number }> = []
+  let chatCalls = 0
+  await page.route('**/api/interview/11/chat', async (route) => {
+    chatCalls += 1
+    const body = route.request().postDataJSON() as { content: string; retryOfMessageId?: number }
+    chatRequests.push(body)
+    const messages = state.session!.messages as Array<Record<string, unknown>>
+    if (chatCalls < 3) {
+      if (!messages.some((message) => message.id === 3)) {
+        messages.push({
+          id: 3,
+          role: 'user',
+          content: body.content,
+          assessmentStatus: 'PENDING',
+        })
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: 'event: error\ndata: 模型服务暂时不可用\n\n',
+      })
+      return
+    }
+    messages.push({ id: 4, role: 'assistant', content: '已收到重试回答' })
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: 'event: message\ndata: 已收到重试回答\n\n',
+    })
+  })
+
+  await page.goto('/interview?session=11')
+  await page.getByPlaceholder('输入回答…').fill('需要重试的回答')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.getByRole('alert')).toContainText('模型服务暂时不可用')
+  await expect(page.getByText('需要重试的回答')).toBeVisible()
+
+  await page.getByRole('button', { name: '关闭回答错误提示' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('需要重试的回答')).toBeVisible()
+
+  await page.getByPlaceholder('输入回答…').fill('需要重试的回答')
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.getByRole('alert')).toContainText('模型服务暂时不可用')
+  await page.getByRole('button', { name: '重试本轮回答' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('已收到重试回答')).toBeVisible()
+
+  expect(chatRequests[1]).toMatchObject({
+    content: '需要重试的回答',
+    retryOfMessageId: 3,
+  })
+  expect(chatRequests[2]).toMatchObject({
+    content: '需要重试的回答',
+    retryOfMessageId: 3,
+  })
+})
+
+test('@smoke keeps assessment errors attached to the answered turn', async ({ page }) => {
+  const state: ApiState = {
+    requests: [],
+    session: {
+      sessionId: 11,
+      targetPosition: '平台工程师',
+      status: 'ongoing',
+      currentStage: 'technical',
+      summaryReport: null,
+      stages: [],
+      messages: [
+        { id: 1, role: 'assistant', content: '请介绍一次故障恢复。' },
+        {
+          id: 2,
+          role: 'user',
+          content: '我按幂等键和租约处理失败恢复。',
+          assessmentStatus: 'UNSCORED',
+          assessmentError: '评分服务超时',
+        },
+      ],
+      resumeId: 1,
+      positionId: 1,
+      attachments: [],
+    },
+  }
+  await installApi(page, state)
+  await page.goto('/interview?session=11')
+  await expect(page.getByText('我按幂等键和租约处理失败恢复。')).toBeVisible()
+  await expect(page.getByText('评分未完成：评分服务超时')).toBeVisible()
 })
 
 test('@smoke expires authentication when the SSE handshake returns 401', async ({ page }) => {

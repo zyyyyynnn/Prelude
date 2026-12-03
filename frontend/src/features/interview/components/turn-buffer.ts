@@ -35,6 +35,17 @@ export function retryOrSupersedeTarget(
     : { supersedesMessageId: last.id }
 }
 
+export function failedUserMessage(
+  messages: InterviewMessageRecord[] | undefined,
+  content: string,
+  retryOfMessageId?: number,
+) {
+  if (retryOfMessageId != null) return messages?.find((item) => item.id === retryOfMessageId)
+  return [...(messages ?? [])]
+    .reverse()
+    .find((item) => item.role === 'user' && item.content.trim() === content.trim())
+}
+
 export function shouldAutoStart(
   session: { messages: InterviewMessageRecord[]; status?: InterviewSessionStatus } | undefined,
   sessionId: number,
