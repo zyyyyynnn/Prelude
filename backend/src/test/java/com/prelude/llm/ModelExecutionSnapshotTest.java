@@ -1,5 +1,6 @@
 package com.prelude.llm;
 
+import com.prelude.llm.api.SaveConfigurationCommand;
 import com.prelude.test.AccountFixtures;
 import com.prelude.test.ExceptionFixtures;
 import com.prelude.test.LlmFixtures;
@@ -138,6 +139,47 @@ class ModelExecutionSnapshotTest {
             assertThat(stored.apiKeyEncrypted()).doesNotContain("sk-immutable-A");
             assertThat(stored.apiKeyEncrypted()).doesNotContain("sk-immutable-B");
         });
+    }
+
+    @Test
+    @Transactional
+    void clearingTheActiveKeyKeepsFrozenSnapshotCredentials() {
+        long accountId = createAccountAndProfile("deepseek", "deepseek-v4-pro", "AUTO", null);
+        profileService.saveConfiguration(accountId, LlmFixtures.saveConfigurationCommand(
+            "deepseek", "deepseek-v4-pro", null, "sk-frozen-A", "AUTO", 4096, List.of()));
+        long snapshotId = llmPort.freeze(
+            LlmFixtures.freezeSnapshotCommand(accountId, null, null)).snapshotId();
+        LlmFixtures.SnapshotRow snapshot = LlmFixtures.selectSnapshot(jdbcTemplate, snapshotId);
+
+        profileService.saveConfiguration(accountId, LlmFixtures.saveConfigurationCommand(
+            "deepseek", "deepseek-v4-pro", null, SaveConfigurationCommand.CLEAR_API_KEY,
+            "AUTO", 4096, List.of()));
+
+        var view = profileService.currentConfiguration(accountId);
+        assertThat(view.hasApiKey()).isFalse();
+        assertThat(view.apiKeyMasked()).isNull();
+        assertThat(profileService.resolveApiKey(accountId, snapshot.credentialId()))
+            .isEqualTo("sk-frozen-A");
+    }
+
+    @Test
+    @Transactional
+    void switchingFromCustomToBuiltInClearsEndpointCredentialAndCapability() {
+        long accountId = createAccountAndProfile(
+            "openai-chat-completions", "account-model", "AUTO", "https://example.com/v1");
+
+        profileService.saveConfiguration(accountId, LlmFixtures.saveConfigurationCommand(
+            "deepseek", "deepseek-v4-pro", null, null, "AUTO", 4096, List.of()));
+
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT custom_endpoint_url FROM model_profile WHERE account_id = ?", String.class, accountId))
+            .isNull();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT credential_id FROM model_profile WHERE account_id = ?", Long.class, accountId))
+            .isNull();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT model_capability_json FROM model_profile WHERE account_id = ?", String.class, accountId))
+            .isNull();
     }
 
     @Test
