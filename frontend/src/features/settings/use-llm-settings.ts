@@ -1,41 +1,23 @@
 import { useFeedback } from '@/shared/ui'
-import { useMemo, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { discoverCapabilities, discoverModels, saveLlmConfig } from './api'
 import {
   buildLlmPayload,
-  buildLlmSavePayload,
   createProviderDraft,
   llmDraftError,
   providerModels,
+  type LlmKeyIntent,
 } from './llm-draft'
 import { getCustomProviderMeta, isCustomProvider } from './provider-protocol'
 import { llmQueryKeys } from './query-keys'
+import { isSameLlmRequestScope, type LlmRequestScope } from './request-scope'
 import type {
   LlmConfigPayload,
   LlmConfigResponse,
   LlmProviderResponse,
   ModelCapabilityResponse,
 } from './types'
-
-type LlmRequestScope = {
-  accountId: number
-  provider: string
-  baseUrl: string
-  model: string
-  generation: number
-  apiKey?: string
-}
-
-function sameScope(current: LlmRequestScope, requested: LlmRequestScope) {
-  return (
-    current.accountId === requested.accountId &&
-    current.generation === requested.generation &&
-    current.provider === requested.provider &&
-    current.baseUrl === requested.baseUrl &&
-    current.model === requested.model
-  )
-}
 
 export function useLlmSettings(
   accountId: number,
@@ -74,21 +56,27 @@ export function useLlmSettings(
     ),
   )
   const [showKey, setShowKey] = useState(false)
-  const [pendingKeyClear, setPendingKeyClear] = useState(false)
+  const [keyIntent, setKeyIntent] = useState<LlmKeyIntent>('keep')
+
+  function capabilityFor(value: LlmConfigPayload) {
+    return (
+      models.find((item) => item.model === value.model) ??
+      (config.provider === value.provider && config.model === value.model
+        ? config.capability
+        : undefined)
+    )
+  }
 
   const custom = isCustomProvider(draft.provider)
   const protocol = getCustomProviderMeta(draft.provider)
-  const selectedCapability =
-    models.find((item) => item.model === draft.model) ??
-    (config.provider === draft.provider && config.model === draft.model
-      ? config.capability
-      : undefined)
+  const selectedCapability = capabilityFor(draft)
   const reasoningLevels = selectedCapability?.supportedReasoningLevels ?? []
 
-  function commitDraft(next: LlmConfigPayload) {
+  function commitDraft(next: LlmConfigPayload, intent: LlmKeyIntent = 'keep') {
     draftRef.current = next
     generation.current += 1
     setDraft(next)
+    setKeyIntent(intent)
   }
 
   function captureScope(): LlmRequestScope {
@@ -106,14 +94,20 @@ export function useLlmSettings(
   }
 
   function isCurrent(scope: LlmRequestScope) {
-    return active.current && account.current === scope.accountId && sameScope(captureScope(), scope)
+    return (
+      active.current &&
+      account.current === scope.accountId &&
+      isSameLlmRequestScope(captureScope(), scope)
+    )
+  }
+
+  function payloadFor(value: LlmConfigPayload) {
+    return buildLlmPayload(value, isCustomProvider(value.provider))
   }
 
   const update = <K extends keyof LlmConfigPayload>(key: K, value: LlmConfigPayload[K]) => {
-    if (key === 'apiKey') setPendingKeyClear(false)
     commitDraft({ ...draftRef.current, [key]: value })
   }
-  const payload = useMemo(() => buildLlmPayload(draft, custom), [custom, draft])
 
   const save = useMutation({
     mutationFn: ({ payload }: { scope: LlmRequestScope; payload: LlmConfigPayload }) =>
@@ -121,7 +115,6 @@ export function useLlmSettings(
     onSuccess: (result, { scope }) => {
       if (!isCurrent(scope)) return
       client.setQueryData(llmQueryKeys.config(scope.accountId), result)
-      setPendingKeyClear(false)
       commitDraft({
         ...draftRef.current,
         provider: result.provider,
@@ -183,16 +176,14 @@ export function useLlmSettings(
 
   function selectProvider(providerKey: string) {
     const next = providers.find((item) => item.providerKey === providerKey)
-    setPendingKeyClear(false)
     commitDraft(createProviderDraft(draftRef.current, providerKey))
     setModels(next?.models ?? [])
   }
   function clearKey() {
-    setPendingKeyClear(true)
-    commitDraft({ ...draftRef.current, apiKey: undefined })
+    commitDraft({ ...draftRef.current, apiKey: undefined }, 'clear')
   }
   function cancelKeyClear() {
-    setPendingKeyClear(false)
+    setKeyIntent('keep')
   }
   function selectModel(model: string) {
     commitDraft({ ...draftRef.current, model })
@@ -202,13 +193,19 @@ export function useLlmSettings(
     }
   }
   function validate() {
+    const current = draftRef.current
+    const customCurrent = isCustomProvider(current.provider)
+    if (keyIntent === 'clear' && customCurrent) {
+      feedback.notify('自定义接入方式必须保留 API Key', 'error')
+      return false
+    }
     const error = llmDraftError({
-      provider: draft.provider,
-      model: draft.model,
-      custom,
-      customEndpointUrl: payload.customEndpointUrl,
-      reasoningLevel: draft.reasoningLevel,
-      capability: selectedCapability,
+      provider: current.provider,
+      model: current.model,
+      custom: customCurrent,
+      customEndpointUrl: payloadFor(current).customEndpointUrl,
+      reasoningLevel: current.reasoningLevel,
+      capability: capabilityFor(current),
     })
     if (error) {
       feedback.notify(error, 'error')
@@ -217,7 +214,8 @@ export function useLlmSettings(
     return true
   }
   function validateDiscovery() {
-    if (!custom || !payload.customEndpointUrl) {
+    const current = draftRef.current
+    if (!isCustomProvider(current.provider) || !payloadFor(current).customEndpointUrl) {
       feedback.notify('请先填写 Base URL', 'error')
       return false
     }
@@ -231,7 +229,7 @@ export function useLlmSettings(
     selectedCapability,
     reasoningLevels,
     showKey,
-    pendingKeyClear,
+    clearingKey: keyIntent === 'clear',
     saving: save.isPending,
     discovering: discover.isPending,
     update,
@@ -244,7 +242,11 @@ export function useLlmSettings(
       validate() &&
       save.mutate({
         scope: captureScope(),
-        payload: buildLlmSavePayload(draftRef.current, custom, pendingKeyClear),
+        payload: buildLlmPayload(
+          draftRef.current,
+          isCustomProvider(draftRef.current.provider),
+          keyIntent,
+        ),
       }),
     discover: () => {
       if (!protocol?.modelDiscovery) return

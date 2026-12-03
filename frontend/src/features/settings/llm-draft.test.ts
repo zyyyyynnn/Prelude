@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { buildLlmSavePayload, CLEAR_API_KEY, createProviderDraft } from './llm-draft'
-import type { LlmConfigPayload } from './types'
+import {
+  buildLlmPayload,
+  CLEAR_API_KEY,
+  createProviderDraft,
+  savedKeyMatchesScope,
+} from './llm-draft'
+import type { LlmConfigPayload, LlmConfigResponse } from './types'
 
-describe('buildLlmSavePayload', () => {
+describe('buildLlmPayload', () => {
   const draft: LlmConfigPayload = {
     provider: 'deepseek',
     model: 'deepseek-v4-pro',
@@ -12,9 +17,53 @@ describe('buildLlmSavePayload', () => {
     fallbackModels: [],
   }
 
-  it('sends the clear sentinel only when the stored key is explicitly cleared', () => {
-    expect(buildLlmSavePayload(draft, false, true).apiKey).toBe(CLEAR_API_KEY)
-    expect(buildLlmSavePayload(draft, false, false).apiKey).toBeUndefined()
+  it('sends the clear sentinel only for an explicit clear intent', () => {
+    expect(buildLlmPayload(draft, false, 'clear').apiKey).toBe(CLEAR_API_KEY)
+    expect(buildLlmPayload(draft, false, 'keep').apiKey).toBeUndefined()
+  })
+})
+
+describe('savedKeyMatchesScope', () => {
+  const config: LlmConfigResponse = {
+    provider: 'deepseek',
+    model: 'deepseek-v4-pro',
+    customEndpointUrl: null,
+    hasApiKey: true,
+    apiKeyMasked: 'sk-***',
+    reasoningLevel: 'AUTO',
+    maxOutputTokens: 4096,
+    fallbackModels: [],
+    capability: {
+      provider: 'deepseek',
+      model: 'deepseek-v4-pro',
+      reasoning: true,
+      structuredOutput: true,
+      toolCalling: true,
+      streaming: true,
+      vision: false,
+      multilingual: false,
+      longContext: false,
+      embedding: false,
+      nativeRealtimeVoice: false,
+      supportedReasoningLevels: ['AUTO'],
+    },
+  }
+
+  it('accepts only the saved provider and endpoint scope', () => {
+    expect(
+      savedKeyMatchesScope(config, {
+        provider: 'deepseek',
+        model: 'deepseek-v4-pro',
+        reasoningLevel: 'AUTO',
+      }),
+    ).toBe(true)
+    expect(
+      savedKeyMatchesScope(config, {
+        provider: 'openai-chat-completions',
+        customEndpointUrl: 'https://example.com/v1',
+        model: 'account-model',
+      }),
+    ).toBe(false)
   })
 })
 

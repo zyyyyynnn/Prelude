@@ -1,4 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { CLEAR_API_KEY } from '../src/features/settings/llm-draft'
+import type { LlmConfigResponse } from '../src/features/settings/types'
 import { installAnonymousSession } from './auth-bootstrap'
 import {
   createProviderFixtures,
@@ -18,6 +20,28 @@ type ApiState = {
 
 const deepSeekCapability = (model = 'deepseek-v4-pro') => modelCapability('deepseek', model)
 const providers = createProviderFixtures()
+
+function llmConfig(overrides: Partial<LlmConfigResponse> = {}): LlmConfigResponse {
+  return {
+    provider: 'deepseek',
+    model: 'deepseek-v4-pro',
+    customEndpointUrl: null,
+    hasApiKey: false,
+    apiKeyMasked: null,
+    reasoningLevel: 'AUTO',
+    maxOutputTokens: 4096,
+    fallbackModels: [],
+    capability: deepSeekCapability(),
+    ...overrides,
+  }
+}
+
+async function loginAs(page: Page, username: string) {
+  await page.getByLabel('用户名').fill(username)
+  await page.locator('#auth-password').fill('password')
+  await page.getByRole('button', { name: '登录', exact: true }).last().click()
+  await expect(page).toHaveURL(/\/interview$/)
+}
 
 async function installApi(page: Page, state: ApiState) {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => respond(route, state))
@@ -270,18 +294,7 @@ async function respond(route: Route, state: ApiState) {
       size: 24,
       image: false,
     }
-  else if (path === '/api/llm/config' && method === 'GET')
-    data = {
-      provider: 'deepseek',
-      model: 'deepseek-v4-pro',
-      customEndpointUrl: null,
-      hasApiKey: false,
-      apiKeyMasked: null,
-      reasoningLevel: 'AUTO',
-      maxOutputTokens: 4096,
-      fallbackModels: [],
-      capability: deepSeekCapability(),
-    }
+  else if (path === '/api/llm/config' && method === 'GET') data = llmConfig()
   else if (path === '/api/interview/start')
     data = {
       sessionId: 11,
@@ -289,15 +302,15 @@ async function respond(route: Route, state: ApiState) {
       currentStage: 'warmup',
     }
   else if (path === '/api/llm/config' && method === 'PUT')
-    data = {
+    data = llmConfig({
       provider: (body as { provider?: string }).provider ?? 'deepseek',
       model: (body as { model?: string }).model ?? 'deepseek-v4-pro',
       customEndpointUrl: (body as { customEndpointUrl?: string }).customEndpointUrl ?? null,
       hasApiKey: true,
       apiKeyMasked: 'sk-***',
-      reasoningLevel: (body as { reasoningLevel?: string }).reasoningLevel ?? 'AUTO',
+      reasoningLevel:
+        (body as { reasoningLevel?: LlmConfigResponse['reasoningLevel'] }).reasoningLevel ?? 'AUTO',
       maxOutputTokens: (body as { maxOutputTokens?: number }).maxOutputTokens ?? 4096,
-      fallbackModels: [],
       capability:
         ((body as { provider?: string }).provider ?? 'deepseek') === 'deepseek'
           ? deepSeekCapability((body as { model?: string }).model ?? 'deepseek-v4-pro')
@@ -308,7 +321,7 @@ async function respond(route: Route, state: ApiState) {
                 ? ['AUTO', 'HIGH']
                 : ['AUTO'],
             ),
-    }
+    })
   if (!handled && data === null) return fulfillUnknownEndpoint(route)
   await fulfillJson(route, data)
 }
@@ -1209,10 +1222,7 @@ test('@smoke isolates account-scoped queries when a previous principal completes
     await expect(page.getByText('正在读取账号资料…')).toBeVisible()
     await page.getByRole('button', { name: '退出登录' }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await page.getByLabel('用户名').fill('account-b')
-    await page.locator('#auth-password').fill('password')
-    await page.getByRole('button', { name: '登录', exact: true }).last().click()
-    await expect(page).toHaveURL(/\/interview$/)
+    await loginAs(page, 'account-b')
     await page.getByRole('button', { name: '设置' }).click()
     await expect.poll(() => profileRequests).toBe(2)
     await expect(page.getByLabel('用户名')).toHaveValue('account-b')
@@ -1246,17 +1256,7 @@ test('@smoke isolates account-scoped LLM configuration when a previous account c
     if (requestNumber === 1) await accountAGate
     const maxOutputTokens = requestNumber === 1 ? 4096 : 32768
     try {
-      await fulfillJson(route, {
-        provider: 'deepseek',
-        model: 'deepseek-v4-pro',
-        customEndpointUrl: null,
-        hasApiKey: false,
-        apiKeyMasked: null,
-        reasoningLevel: 'AUTO',
-        maxOutputTokens,
-        fallbackModels: [],
-        capability: deepSeekCapability(),
-      })
+      await fulfillJson(route, llmConfig({ maxOutputTokens }))
     } finally {
       if (requestNumber === 1) finishAccountA()
     }
@@ -1276,10 +1276,7 @@ test('@smoke isolates account-scoped LLM configuration when a previous account c
     await expect(page.getByText('正在读取模型配置…')).toBeVisible()
     await page.getByRole('button', { name: '退出登录' }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await page.getByLabel('用户名').fill('account-b')
-    await page.locator('#auth-password').fill('password')
-    await page.getByRole('button', { name: '登录', exact: true }).last().click()
-    await expect(page).toHaveURL(/\/interview$/)
+    await loginAs(page, 'account-b')
     await page.getByRole('button', { name: '设置' }).click()
     await page.getByRole('button', { name: '模型管理' }).click()
     await expect.poll(() => configRequests).toBe(2)
@@ -1630,31 +1627,11 @@ test('@smoke clears the saved API key without writing the sentinel into the fiel
   let saveBody: unknown
   await page.route('**/api/llm/config', async (route) => {
     if (route.request().method() === 'GET') {
-      await fulfillJson(route, {
-        provider: 'deepseek',
-        model: 'deepseek-v4-pro',
-        customEndpointUrl: null,
-        hasApiKey: true,
-        apiKeyMasked: 'sk-***',
-        reasoningLevel: 'AUTO',
-        maxOutputTokens: 4096,
-        fallbackModels: [],
-        capability: deepSeekCapability(),
-      })
+      await fulfillJson(route, llmConfig({ hasApiKey: true, apiKeyMasked: 'sk-***' }))
       return
     }
     saveBody = route.request().postDataJSON()
-    await fulfillJson(route, {
-      provider: 'deepseek',
-      model: 'deepseek-v4-pro',
-      customEndpointUrl: null,
-      hasApiKey: false,
-      apiKeyMasked: null,
-      reasoningLevel: 'AUTO',
-      maxOutputTokens: 4096,
-      fallbackModels: [],
-      capability: deepSeekCapability(),
-    })
+    await fulfillJson(route, llmConfig())
   })
   await page.goto('/interview')
   await page.getByRole('button', { name: '设置' }).click()
@@ -1668,7 +1645,40 @@ test('@smoke clears the saved API key without writing the sentinel into the fiel
   await expect(page.getByText('LLM 配置已保存')).toBeVisible()
   await expect(page.getByText('已保存 sk-***')).toHaveCount(0)
 
-  expect(saveBody).toMatchObject({ apiKey: '__CLEAR__' })
+  expect(saveBody).toMatchObject({ apiKey: CLEAR_API_KEY })
+})
+
+test('@byok keeps a saved custom key scoped and never offers clear', async ({ page }) => {
+  const state: ApiState = { requests: [] }
+  await installApi(page, state)
+  await page.route('**/api/llm/config', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await fulfillJson(
+      route,
+      llmConfig({
+        provider: 'openai-chat-completions',
+        model: 'account-model',
+        customEndpointUrl: 'https://api.openai.com/v1',
+        hasApiKey: true,
+        apiKeyMasked: 'sk-***',
+        capability: customModelCapability('openai-chat-completions', 'account-model'),
+      }),
+    )
+  })
+  await page.goto('/interview')
+  await page.getByRole('button', { name: '设置' }).click()
+  await page.getByRole('button', { name: '模型管理' }).click()
+  await expect(page.getByText('已保存 sk-***')).toBeVisible()
+  await expect(page.getByRole('button', { name: '清除已保存的 API Key' })).toHaveCount(0)
+
+  await page.getByLabel('Base URL').fill('https://other.example.test/v1')
+  await expect(page.getByText('当前接入方式或地址已变更，保存需重新提供 Key')).toBeVisible()
+  await expect(page.getByRole('button', { name: '清除已保存的 API Key' })).toHaveCount(0)
+
+  await page.getByLabel('接入方式').click()
+  await page.getByRole('option', { name: 'DeepSeek' }).click()
+  await expect(page.getByText('已保存的 Key 不适用于当前接入方式')).toBeVisible()
+  await expect(page.getByRole('button', { name: '清除已保存的 API Key' })).toHaveCount(0)
 })
 
 test('@byok sends the exact custom provider DTO', async ({ page }) => {
