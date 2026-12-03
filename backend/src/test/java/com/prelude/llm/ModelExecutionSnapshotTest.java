@@ -171,15 +171,10 @@ class ModelExecutionSnapshotTest {
         profileService.saveConfiguration(accountId, LlmFixtures.saveConfigurationCommand(
             "deepseek", "deepseek-v4-pro", null, null, "AUTO", 4096, List.of()));
 
-        assertThat(jdbcTemplate.queryForObject(
-            "SELECT custom_endpoint_url FROM model_profile WHERE account_id = ?", String.class, accountId))
-            .isNull();
-        assertThat(jdbcTemplate.queryForObject(
-            "SELECT credential_id FROM model_profile WHERE account_id = ?", Long.class, accountId))
-            .isNull();
-        assertThat(jdbcTemplate.queryForObject(
-            "SELECT model_capability_json FROM model_profile WHERE account_id = ?", String.class, accountId))
-            .isNull();
+        LlmFixtures.ProfileState profile = LlmFixtures.selectProfileState(jdbcTemplate, accountId);
+        assertThat(profile.customEndpointUrl()).isNull();
+        assertThat(profile.credentialId()).isNull();
+        assertThat(profile.modelCapabilityJson()).isNull();
     }
 
     @Test

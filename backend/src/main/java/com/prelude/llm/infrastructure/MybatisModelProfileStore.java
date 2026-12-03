@@ -1,6 +1,7 @@
 package com.prelude.llm.infrastructure;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.prelude.llm.application.port.ModelProfileStore;
 import com.prelude.llm.application.port.ModelProfileStore.ProfileRow;
 import com.prelude.llm.infrastructure.persistence.ModelProfileEntity;
@@ -41,10 +42,16 @@ public class MybatisModelProfileStore implements ModelProfileStore {
 
     @Override
     public void update(ProfileRow row) {
-        ModelProfileEntity profile = new ModelProfileEntity();
-        apply(profile, row);
-        profile.setId(row.id());
-        profileMapper.updateById(profile);
+        profileMapper.update(null, new LambdaUpdateWrapper<ModelProfileEntity>()
+            .eq(ModelProfileEntity::getId, row.id())
+            .set(ModelProfileEntity::getProvider, row.provider())
+            .set(ModelProfileEntity::getModel, row.model())
+            .set(ModelProfileEntity::getCredentialId, row.credentialId())
+            .set(ModelProfileEntity::getCustomEndpointUrl, row.customEndpointUrl())
+            .set(ModelProfileEntity::getReasoningLevel, row.reasoningLevel())
+            .set(ModelProfileEntity::getEffectiveParametersJson, row.effectiveParametersJson())
+            .set(ModelProfileEntity::getModelCapabilityJson, row.modelCapabilityJson())
+            .set(ModelProfileEntity::getFallbackCapabilitiesJson, row.fallbackCapabilitiesJson()));
     }
 
     private void apply(ModelProfileEntity profile, ProfileRow row) {
