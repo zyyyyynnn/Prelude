@@ -4,7 +4,6 @@ export type LlmRequestScope = {
   baseUrl: string
   model: string
   generation: number
-  apiKey?: string
 }
 
 export function isSameLlmRequestScope(current: LlmRequestScope, requested: LlmRequestScope) {

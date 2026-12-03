@@ -28,6 +28,8 @@ import {
   SubSection,
 } from '@/shared/ui'
 
+const SAVED_KEY_CLEAR_HINT = '保存后清除已保存的 Key'
+
 export function LlmSettingsPanel({ providerKey }: { providerKey?: string }) {
   const { accountId } = useAuth()
   const config = useQuery({
@@ -82,7 +84,7 @@ function LlmSettingsForm({
   const keyHint =
     savedKeyInScope && config.apiKeyMasked
       ? state.clearingKey
-        ? '保存后清除已保存的 Key'
+        ? SAVED_KEY_CLEAR_HINT
         : `已保存 ${config.apiKeyMasked}`
       : config.hasApiKey
         ? state.custom
@@ -90,7 +92,7 @@ function LlmSettingsForm({
           : '已保存的 Key 不适用于当前接入方式'
         : undefined
   const keyPlaceholder = state.clearingKey
-    ? '保存后清除已保存的 Key'
+    ? SAVED_KEY_CLEAR_HINT
     : savedKeyInScope || !state.custom
       ? '留空表示保留当前 Key'
       : '自定义接入方式必须配置 API Key'

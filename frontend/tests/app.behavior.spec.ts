@@ -43,6 +43,18 @@ async function loginAs(page: Page, username: string) {
   await expect(page).toHaveURL(/\/interview$/)
 }
 
+function deferred() {
+  let release!: () => void
+  let finish!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  return { gate, finished, release: () => release(), finish: () => finish() }
+}
+
 async function installApi(page: Page, state: ApiState) {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => respond(route, state))
 }
@@ -1181,18 +1193,11 @@ test('@smoke isolates account-scoped queries when a previous principal completes
   const state: ApiState = { requests: [] }
   await installApi(page, state)
   let profileRequests = 0
-  let releaseAccountA!: () => void
-  let finishAccountA!: () => void
-  const accountAGate = new Promise<void>((resolve) => {
-    releaseAccountA = resolve
-  })
-  const accountAFinished = new Promise<void>((resolve) => {
-    finishAccountA = resolve
-  })
+  const accountA = deferred()
   await page.route('**/api/user/profile', async (route) => {
     profileRequests += 1
     const requestNumber = profileRequests
-    if (requestNumber === 1) await accountAGate
+    if (requestNumber === 1) await accountA.gate
     const account = requestNumber === 1 ? 'account-a' : 'account-b'
     try {
       await route.fulfill({
@@ -1205,7 +1210,7 @@ test('@smoke isolates account-scoped queries when a previous principal completes
         }),
       })
     } finally {
-      if (requestNumber === 1) finishAccountA()
+      if (requestNumber === 1) accountA.finish()
     }
   })
   await page.route('**/api/auth/login', async (route) => {
@@ -1226,12 +1231,12 @@ test('@smoke isolates account-scoped queries when a previous principal completes
     await page.getByRole('button', { name: '设置' }).click()
     await expect.poll(() => profileRequests).toBe(2)
     await expect(page.getByLabel('用户名')).toHaveValue('account-b')
-    releaseAccountA()
-    await accountAFinished
+    accountA.release()
+    await accountA.finished
     await expect(page.getByLabel('用户名')).toHaveValue('account-b')
     await expect(page.getByText('account-a')).toHaveCount(0)
   } finally {
-    releaseAccountA()
+    accountA.release()
   }
 })
 
@@ -1241,24 +1246,17 @@ test('@smoke isolates account-scoped LLM configuration when a previous account c
   const state: ApiState = { requests: [] }
   await installApi(page, state)
   let configRequests = 0
-  let releaseAccountA!: () => void
-  let finishAccountA!: () => void
-  const accountAGate = new Promise<void>((resolve) => {
-    releaseAccountA = resolve
-  })
-  const accountAFinished = new Promise<void>((resolve) => {
-    finishAccountA = resolve
-  })
+  const accountA = deferred()
   await page.route('**/api/llm/config', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     configRequests += 1
     const requestNumber = configRequests
-    if (requestNumber === 1) await accountAGate
+    if (requestNumber === 1) await accountA.gate
     const maxOutputTokens = requestNumber === 1 ? 4096 : 32768
     try {
       await fulfillJson(route, llmConfig({ maxOutputTokens }))
     } finally {
-      if (requestNumber === 1) finishAccountA()
+      if (requestNumber === 1) accountA.finish()
     }
   })
   await page.route('**/api/auth/login', async (route) => {
@@ -1281,12 +1279,12 @@ test('@smoke isolates account-scoped LLM configuration when a previous account c
     await page.getByRole('button', { name: '模型管理' }).click()
     await expect.poll(() => configRequests).toBe(2)
     await expect(page.getByRole('combobox', { name: '最大回复长度' })).toContainText('32,768')
-    releaseAccountA()
-    await accountAFinished
+    accountA.release()
+    await accountA.finished
     await expect(page.getByRole('combobox', { name: '最大回复长度' })).toContainText('32,768')
     await expect(page.getByRole('combobox', { name: '最大回复长度' })).not.toContainText('4,096')
   } finally {
-    releaseAccountA()
+    accountA.release()
   }
 })
 
