@@ -508,6 +508,27 @@ public final class LlmFixtures {
         );
     }
 
+    public record ProfileState(
+        Long credentialId,
+        String customEndpointUrl,
+        String modelCapabilityJson
+    ) {
+    }
+
+    public static ProfileState selectProfileState(
+        org.springframework.jdbc.core.JdbcTemplate jdbc, long accountId) {
+        return jdbc.queryForObject(
+            "SELECT credential_id, custom_endpoint_url, model_capability_json " +
+            "FROM model_profile WHERE account_id = ?",
+            (rs, rowNum) -> new ProfileState(
+                rs.getObject("credential_id") != null ? rs.getLong("credential_id") : null,
+                rs.getString("custom_endpoint_url"),
+                rs.getString("model_capability_json")
+            ),
+            accountId
+        );
+    }
+
     public static void updateProfileCapability(
         org.springframework.jdbc.core.JdbcTemplate jdbc, long accountId, ModelCapabilityResponse capability) {
         try {

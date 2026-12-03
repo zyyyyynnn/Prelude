@@ -1,6 +1,7 @@
 import { isCustomProvider, normalizeCustomBaseUrl } from './provider-protocol'
 import type {
   LlmConfigPayload,
+  LlmConfigResponse,
   LlmProviderResponse,
   ModelCapabilityResponse,
   ReasoningLevel,
@@ -39,20 +40,37 @@ export function llmDraftError({
   return null
 }
 
+export const CLEAR_API_KEY = '__CLEAR__'
+
+export type LlmKeyIntent = 'keep' | 'clear'
+
 /**
  * The draft as the API wants it: the endpoint normalised to a root URL, a blank key
  * meaning "keep the stored one", and the fallback list always present.
  */
-export function buildLlmPayload(draft: LlmConfigPayload, custom: boolean): LlmConfigPayload {
+export function buildLlmPayload(
+  draft: LlmConfigPayload,
+  custom: boolean,
+  keyIntent: LlmKeyIntent = 'keep',
+): LlmConfigPayload {
   return {
     ...draft,
     customEndpointUrl: custom
       ? normalizeCustomBaseUrl(draft.customEndpointUrl ?? '', draft.provider)
       : undefined,
-    apiKey: draft.apiKey?.trim() || undefined,
+    apiKey: keyIntent === 'clear' ? CLEAR_API_KEY : draft.apiKey?.trim() || undefined,
     reasoningLevel: draft.reasoningLevel,
     fallbackModels: draft.fallbackModels ?? [],
   }
+}
+
+export function savedKeyMatchesScope(config: LlmConfigResponse, draft: LlmConfigPayload) {
+  if (!config.hasApiKey || config.provider !== draft.provider) return false
+  if (!isCustomProvider(draft.provider)) return config.customEndpointUrl == null
+  return (
+    config.customEndpointUrl ===
+    normalizeCustomBaseUrl(draft.customEndpointUrl ?? '', draft.provider)
+  )
 }
 
 export function createProviderDraft(current: LlmConfigPayload, provider: string): LlmConfigPayload {

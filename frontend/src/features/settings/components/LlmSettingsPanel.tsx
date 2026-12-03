@@ -1,11 +1,19 @@
 import { useAuth } from '@/features/auth'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { fetchLlmConfig, fetchProviders } from '../api'
 import { sectionTitles } from '../settings-context'
 import { llmQueryKeys } from '../query-keys'
+import { savedKeyMatchesScope } from '../llm-draft'
 import { REASONING_LABELS, type LlmConfigResponse, type LlmProviderResponse } from '../types'
 import { useLlmSettings } from '../use-llm-settings'
-import { RiDeleteBinLine, RiEyeLine, RiEyeOffLine, RiRefreshLine } from '@remixicon/react'
+import {
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiEyeLine,
+  RiEyeOffLine,
+  RiRefreshLine,
+} from '@remixicon/react'
 import {
   Button,
   ErrorState,
@@ -19,6 +27,8 @@ import {
   Select,
   SubSection,
 } from '@/shared/ui'
+
+const SAVED_KEY_CLEAR_HINT = '保存后清除已保存的 Key'
 
 export function LlmSettingsPanel({ providerKey }: { providerKey?: string }) {
   const { accountId } = useAuth()
@@ -70,6 +80,37 @@ function LlmSettingsForm({
       onClick={() => state.setShowKey(!state.showKey)}
     />
   )
+  const savedKeyInScope = savedKeyMatchesScope(config, state.draft)
+  const keyHint =
+    savedKeyInScope && config.apiKeyMasked
+      ? state.clearingKey
+        ? SAVED_KEY_CLEAR_HINT
+        : `已保存 ${config.apiKeyMasked}`
+      : config.hasApiKey
+        ? state.custom
+          ? '当前接入方式或地址已变更，保存需重新提供 Key'
+          : '已保存的 Key 不适用于当前接入方式'
+        : undefined
+  const keyPlaceholder = state.clearingKey
+    ? SAVED_KEY_CLEAR_HINT
+    : savedKeyInScope || !state.custom
+      ? '留空表示保留当前 Key'
+      : '自定义接入方式必须配置 API Key'
+  const clearAction = state.clearingKey ? (
+    <FieldAction
+      label="取消清除 Key"
+      icon={<Icon as={RiCloseLine} />}
+      onClick={state.cancelKeyClear}
+    />
+  ) : (
+    <FieldAction
+      label="清除已保存的 API Key"
+      icon={<Icon as={RiDeleteBinLine} />}
+      onClick={state.clearKey}
+    />
+  )
+  const keyActions: [ReactNode, ReactNode] | [ReactNode] =
+    savedKeyInScope && !state.custom ? [clearAction, revealKey] : [revealKey]
   return (
     <Panel
       title={sectionTitles.llm}
@@ -134,31 +175,14 @@ function LlmSettingsForm({
           </div>
         </Field>
       )}
-      <Field
-        label="API Key"
-        htmlFor="llm-api-key"
-        hint={config.hasApiKey && config.apiKeyMasked ? `已保存 ${config.apiKeyMasked}` : undefined}
-      >
-        <FieldActions
-          actions={
-            config.hasApiKey
-              ? [
-                  <FieldAction
-                    label="清除已保存的 API Key"
-                    icon={<Icon as={RiDeleteBinLine} />}
-                    onClick={() => state.update('apiKey', '__CLEAR__')}
-                  />,
-                  revealKey,
-                ]
-              : [revealKey]
-          }
-        >
+      <Field label="API Key" htmlFor="llm-api-key" hint={keyHint}>
+        <FieldActions actions={keyActions}>
           <Input
             id="llm-api-key"
             type={state.showKey ? 'text' : 'password'}
             autoComplete="off"
             value={state.draft.apiKey ?? ''}
-            placeholder="留空表示保留当前 Key"
+            placeholder={keyPlaceholder}
             onChange={(event) => state.update('apiKey', event.target.value)}
           />
         </FieldActions>

@@ -33,21 +33,19 @@ public class MybatisModelProfileStore implements ModelProfileStore {
 
     @Override
     public ProfileRow insert(ProfileRow row) {
-        ModelProfileEntity profile = new ModelProfileEntity();
-        apply(profile, row);
-        profileMapper.insert(profile);
+        ModelProfileEntity profile = toEntity(row);
+        profileMapper.insertProfile(profile);
         return toRow(profile);
     }
 
     @Override
     public void update(ProfileRow row) {
-        ModelProfileEntity profile = new ModelProfileEntity();
-        apply(profile, row);
-        profile.setId(row.id());
-        profileMapper.updateById(profile);
+        profileMapper.updateProfile(toEntity(row));
     }
 
-    private void apply(ModelProfileEntity profile, ProfileRow row) {
+    private ModelProfileEntity toEntity(ProfileRow row) {
+        ModelProfileEntity profile = new ModelProfileEntity();
+        profile.setId(row.id());
         profile.setAccountId(row.accountId());
         profile.setProvider(row.provider());
         profile.setModel(row.model());
@@ -57,6 +55,7 @@ public class MybatisModelProfileStore implements ModelProfileStore {
         profile.setModelCapabilityJson(row.modelCapabilityJson());
         profile.setFallbackCapabilitiesJson(row.fallbackCapabilitiesJson());
         profile.setCredentialId(row.credentialId());
+        return profile;
     }
 
     private ProfileRow toRow(ModelProfileEntity profile) {
