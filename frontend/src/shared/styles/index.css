@@ -1013,6 +1013,13 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   padding: var(--spacing-md);
 }
 
+@utility inset-card-error {
+  border: var(--border-width-default) solid var(--color-error);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-error-soft);
+  padding: var(--spacing-md);
+}
+
 @utility inset-card-lg {
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-muted);

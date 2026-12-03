@@ -7,6 +7,7 @@ import { REASONING_LABELS } from '@/features/settings'
 import { InterviewAnswerComposer } from './InterviewAnswerComposer'
 import { MessageThread } from './MessageThread'
 import { TranscriptScroll } from './transcript-scroll'
+import { TurnErrorNotice } from './TurnErrorNotice'
 import { useInterviewSession } from './useInterviewSession'
 import { WorkspaceHeader } from './WorkspaceHeader'
 
@@ -89,20 +90,30 @@ export function InterviewSession({ sessionId }: { sessionId: number }) {
             <>
               <MessageThread messages={controller.messages} />
               <div className="composer-overlay" data-slot="workspace-composer">
-                <InterviewAnswerComposer
-                  sessionId={sessionId}
-                  resumeName={resumeName}
-                  positionName={current.targetPosition ?? '当前岗位'}
-                  modelName={frozenModelLabel(current.model, current.reasoningLevel)}
-                  attachments={current.attachments ?? []}
-                  jdMatched={Boolean(current.jdText?.trim())}
-                  disabled={current.status === 'finished'}
-                  sending={controller.sending}
-                  onSend={controller.send}
-                  onMessage={controller.updateMessage}
-                  onRefresh={controller.refresh}
-                  onError={(message) => feedback.notify(message, 'error')}
-                />
+                <div className="mx-auto grid w-full max-w-(--layout-workspace-content-max-inline-size) gap-sm">
+                  {controller.failedTurn ? (
+                    <TurnErrorNotice
+                      error={controller.failedTurn.error}
+                      retrying={controller.sending}
+                      onRetry={controller.retryFailedTurn}
+                      onDismiss={controller.dismissFailedTurn}
+                    />
+                  ) : null}
+                  <InterviewAnswerComposer
+                    sessionId={sessionId}
+                    resumeName={resumeName}
+                    positionName={current.targetPosition ?? '当前岗位'}
+                    modelName={frozenModelLabel(current.model, current.reasoningLevel)}
+                    attachments={current.attachments ?? []}
+                    jdMatched={Boolean(current.jdText?.trim())}
+                    disabled={current.status === 'finished'}
+                    sending={controller.sending}
+                    onSend={controller.send}
+                    onMessage={controller.updateMessage}
+                    onRefresh={controller.refresh}
+                    onError={(message) => feedback.notify(message, 'error')}
+                  />
+                </div>
               </div>
             </>
           )}
