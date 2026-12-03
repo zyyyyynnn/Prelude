@@ -2,7 +2,13 @@ import { useFeedback } from '@/shared/ui'
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { discoverCapabilities, discoverModels, saveLlmConfig } from './api'
-import { buildLlmPayload, createProviderDraft, llmDraftError, providerModels } from './llm-draft'
+import {
+  buildLlmPayload,
+  buildLlmSavePayload,
+  createProviderDraft,
+  llmDraftError,
+  providerModels,
+} from './llm-draft'
 import { getCustomProviderMeta, isCustomProvider } from './provider-protocol'
 import { llmQueryKeys } from './query-keys'
 import type {
@@ -68,6 +74,7 @@ export function useLlmSettings(
     ),
   )
   const [showKey, setShowKey] = useState(false)
+  const [pendingKeyClear, setPendingKeyClear] = useState(false)
 
   const custom = isCustomProvider(draft.provider)
   const protocol = getCustomProviderMeta(draft.provider)
@@ -103,6 +110,7 @@ export function useLlmSettings(
   }
 
   const update = <K extends keyof LlmConfigPayload>(key: K, value: LlmConfigPayload[K]) => {
+    if (key === 'apiKey') setPendingKeyClear(false)
     commitDraft({ ...draftRef.current, [key]: value })
   }
   const payload = useMemo(() => buildLlmPayload(draft, custom), [custom, draft])
@@ -113,6 +121,7 @@ export function useLlmSettings(
     onSuccess: (result, { scope }) => {
       if (!isCurrent(scope)) return
       client.setQueryData(llmQueryKeys.config(scope.accountId), result)
+      setPendingKeyClear(false)
       commitDraft({
         ...draftRef.current,
         provider: result.provider,
@@ -174,8 +183,16 @@ export function useLlmSettings(
 
   function selectProvider(providerKey: string) {
     const next = providers.find((item) => item.providerKey === providerKey)
+    setPendingKeyClear(false)
     commitDraft(createProviderDraft(draftRef.current, providerKey))
     setModels(next?.models ?? [])
+  }
+  function clearKey() {
+    setPendingKeyClear(true)
+    commitDraft({ ...draftRef.current, apiKey: undefined })
+  }
+  function cancelKeyClear() {
+    setPendingKeyClear(false)
   }
   function selectModel(model: string) {
     commitDraft({ ...draftRef.current, model })
@@ -214,14 +231,21 @@ export function useLlmSettings(
     selectedCapability,
     reasoningLevels,
     showKey,
+    pendingKeyClear,
     saving: save.isPending,
     discovering: discover.isPending,
     update,
     selectProvider,
     selectModel,
     setShowKey,
+    clearKey,
+    cancelKeyClear,
     save: () =>
-      validate() && save.mutate({ scope: captureScope(), payload: buildLlmPayload(draft, custom) }),
+      validate() &&
+      save.mutate({
+        scope: captureScope(),
+        payload: buildLlmSavePayload(draftRef.current, custom, pendingKeyClear),
+      }),
     discover: () => {
       if (!protocol?.modelDiscovery) return
       if (validateDiscovery()) discover.mutate(captureScope())

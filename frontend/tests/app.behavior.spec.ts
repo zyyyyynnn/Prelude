@@ -1225,6 +1225,74 @@ test('@smoke isolates account-scoped queries when a previous principal completes
   }
 })
 
+test('@smoke isolates account-scoped LLM configuration when a previous account completes late', async ({
+  page,
+}) => {
+  const state: ApiState = { requests: [] }
+  await installApi(page, state)
+  let configRequests = 0
+  let releaseAccountA!: () => void
+  let finishAccountA!: () => void
+  const accountAGate = new Promise<void>((resolve) => {
+    releaseAccountA = resolve
+  })
+  const accountAFinished = new Promise<void>((resolve) => {
+    finishAccountA = resolve
+  })
+  await page.route('**/api/llm/config', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    configRequests += 1
+    const requestNumber = configRequests
+    if (requestNumber === 1) await accountAGate
+    const maxOutputTokens = requestNumber === 1 ? 4096 : 32768
+    try {
+      await fulfillJson(route, {
+        provider: 'deepseek',
+        model: 'deepseek-v4-pro',
+        customEndpointUrl: null,
+        hasApiKey: false,
+        apiKeyMasked: null,
+        reasoningLevel: 'AUTO',
+        maxOutputTokens,
+        fallbackModels: [],
+        capability: deepSeekCapability(),
+      })
+    } finally {
+      if (requestNumber === 1) finishAccountA()
+    }
+  })
+  await page.route('**/api/auth/login', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: jsonBody({ accountId: 2 }),
+    })
+  })
+
+  try {
+    await page.goto('/interview')
+    await page.getByRole('button', { name: '设置' }).click()
+    await page.getByRole('button', { name: '模型管理' }).click()
+    await expect(page.getByText('正在读取模型配置…')).toBeVisible()
+    await page.getByRole('button', { name: '退出登录' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await page.getByLabel('用户名').fill('account-b')
+    await page.locator('#auth-password').fill('password')
+    await page.getByRole('button', { name: '登录', exact: true }).last().click()
+    await expect(page).toHaveURL(/\/interview$/)
+    await page.getByRole('button', { name: '设置' }).click()
+    await page.getByRole('button', { name: '模型管理' }).click()
+    await expect.poll(() => configRequests).toBe(2)
+    await expect(page.getByRole('combobox', { name: '最大回复长度' })).toContainText('32,768')
+    releaseAccountA()
+    await accountAFinished
+    await expect(page.getByRole('combobox', { name: '最大回复长度' })).toContainText('32,768')
+    await expect(page.getByRole('combobox', { name: '最大回复长度' })).not.toContainText('4,096')
+  } finally {
+    releaseAccountA()
+  }
+})
+
 test('@smoke releases voice resources and returns to text mode after a terminal error', async ({
   page,
 }) => {
@@ -1552,6 +1620,55 @@ test('@smoke releases media that arrives after voice mode closes', async ({ page
         (window as unknown as { voiceState: { recorderStarts: number } }).voiceState.recorderStarts,
     ),
   ).toBe(0)
+})
+
+test('@smoke clears the saved API key without writing the sentinel into the field', async ({
+  page,
+}) => {
+  const state: ApiState = { requests: [] }
+  await installApi(page, state)
+  let saveBody: unknown
+  await page.route('**/api/llm/config', async (route) => {
+    if (route.request().method() === 'GET') {
+      await fulfillJson(route, {
+        provider: 'deepseek',
+        model: 'deepseek-v4-pro',
+        customEndpointUrl: null,
+        hasApiKey: true,
+        apiKeyMasked: 'sk-***',
+        reasoningLevel: 'AUTO',
+        maxOutputTokens: 4096,
+        fallbackModels: [],
+        capability: deepSeekCapability(),
+      })
+      return
+    }
+    saveBody = route.request().postDataJSON()
+    await fulfillJson(route, {
+      provider: 'deepseek',
+      model: 'deepseek-v4-pro',
+      customEndpointUrl: null,
+      hasApiKey: false,
+      apiKeyMasked: null,
+      reasoningLevel: 'AUTO',
+      maxOutputTokens: 4096,
+      fallbackModels: [],
+      capability: deepSeekCapability(),
+    })
+  })
+  await page.goto('/interview')
+  await page.getByRole('button', { name: '设置' }).click()
+  await page.getByRole('button', { name: '模型管理' }).click()
+  await expect(page.getByText('已保存 sk-***')).toBeVisible()
+
+  await page.getByRole('button', { name: '清除已保存的 API Key' }).click()
+  await expect(page.getByLabel('API Key', { exact: true })).toHaveValue('')
+  await expect(page.getByText('保存后清除已保存的 Key')).toBeVisible()
+  await page.getByRole('button', { name: '保存设置' }).click()
+  await expect(page.getByText('LLM 配置已保存')).toBeVisible()
+  await expect(page.getByText('已保存 sk-***')).toHaveCount(0)
+
+  expect(saveBody).toMatchObject({ apiKey: '__CLEAR__' })
 })
 
 test('@byok sends the exact custom provider DTO', async ({ page }) => {

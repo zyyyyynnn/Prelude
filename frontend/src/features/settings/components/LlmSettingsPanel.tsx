@@ -137,17 +137,31 @@ function LlmSettingsForm({
       <Field
         label="API Key"
         htmlFor="llm-api-key"
-        hint={config.hasApiKey && config.apiKeyMasked ? `已保存 ${config.apiKeyMasked}` : undefined}
+        hint={
+          config.hasApiKey && config.apiKeyMasked
+            ? state.pendingKeyClear
+              ? '保存后清除已保存的 Key'
+              : `已保存 ${config.apiKeyMasked}`
+            : undefined
+        }
       >
         <FieldActions
           actions={
             config.hasApiKey
               ? [
-                  <FieldAction
-                    label="清除已保存的 API Key"
-                    icon={<Icon as={RiDeleteBinLine} />}
-                    onClick={() => state.update('apiKey', '__CLEAR__')}
-                  />,
+                  state.pendingKeyClear ? (
+                    <FieldAction
+                      label="取消清除"
+                      icon={<Icon as={RiRefreshLine} />}
+                      onClick={state.cancelKeyClear}
+                    />
+                  ) : (
+                    <FieldAction
+                      label="清除已保存的 API Key"
+                      icon={<Icon as={RiDeleteBinLine} />}
+                      onClick={state.clearKey}
+                    />
+                  ),
                   revealKey,
                 ]
               : [revealKey]
@@ -158,7 +172,9 @@ function LlmSettingsForm({
             type={state.showKey ? 'text' : 'password'}
             autoComplete="off"
             value={state.draft.apiKey ?? ''}
-            placeholder="留空表示保留当前 Key"
+            placeholder={
+              state.pendingKeyClear ? '保存后将清除已保存的 Key' : '留空表示保留当前 Key'
+            }
             onChange={(event) => state.update('apiKey', event.target.value)}
           />
         </FieldActions>

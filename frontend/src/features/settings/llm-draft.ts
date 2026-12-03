@@ -55,6 +55,17 @@ export function buildLlmPayload(draft: LlmConfigPayload, custom: boolean): LlmCo
   }
 }
 
+export const CLEAR_API_KEY = '__CLEAR__'
+
+export function buildLlmSavePayload(
+  draft: LlmConfigPayload,
+  custom: boolean,
+  clearKey: boolean,
+): LlmConfigPayload {
+  const payload = buildLlmPayload(draft, custom)
+  return clearKey ? { ...payload, apiKey: CLEAR_API_KEY } : payload
+}
+
 export function createProviderDraft(current: LlmConfigPayload, provider: string): LlmConfigPayload {
   return {
     ...current,
