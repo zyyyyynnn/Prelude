@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { devices, expect, test, type Page, type Route } from '@playwright/test'
 import { CLEAR_API_KEY } from '../src/features/settings/llm-draft'
 import type { LlmConfigResponse } from '../src/features/settings/types'
 import { installAnonymousSession } from './auth-bootstrap'
@@ -2390,4 +2390,20 @@ test('@smoke shows the generating surface while a finished session waits for its
   await expect(page.locator('[data-slot="prompt-bar-surface"]')).toHaveCount(0)
   await expect(page.locator('[data-slot="workspace-report"]')).toHaveCount(0)
   await expect(page.locator('.generating-card')).toBeInViewport()
+})
+
+test('@smoke shows a full-screen empty state instead of a clipped workspace', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices['iPhone SE'] })
+  const page = await context.newPage()
+  const state: ApiState = { requests: [] }
+  await installApi(page, state)
+  await page.goto('/interview')
+
+  await expect(page.getByText('当前窗口过窄，无法完整显示面试工作区。')).toBeVisible()
+  await expect(page.locator('.app-sidebar')).toHaveCount(0)
+  await expect(page.locator('[data-slot="workspace-composer"]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="unsupported-viewport"]')).toBeInViewport()
+  await context.close()
 })

@@ -14,7 +14,7 @@ export function TurnErrorNotice({
 }) {
   return (
     <InsetCard tone="error" role="alert" data-slot="turn-error">
-      <div className="flex flex-wrap items-start gap-sm">
+      <div className="flex items-start gap-sm">
         <span className="type-caption-error mt-0.5 inline-flex">
           <Icon as={RiErrorWarningLine} aria-hidden="true" />
         </span>
@@ -22,7 +22,7 @@ export function TurnErrorNotice({
           <p className="type-subtitle">本轮回答未完成</p>
           <p className="type-meta break-words">{error}</p>
         </div>
-        <div className="ms-auto flex shrink-0 items-center gap-sm">
+        <div className="flex shrink-0 items-center gap-sm">
           <Button variant="secondary" loading={retrying} onClick={onRetry}>
             重试本轮回答
           </Button>
