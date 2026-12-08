@@ -1,5 +1,5 @@
 import { ErrorState, LoadingState, useFeedback, GeneratingSurface } from '@/shared/ui'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchResumes, resumeQueryKeys } from '@/features/resume'
 import { printInterviewReport, ReportPanel } from '@/features/report'
@@ -7,6 +7,7 @@ import { REASONING_LABELS } from '@/features/settings'
 import { InterviewAnswerComposer } from './InterviewAnswerComposer'
 import { MessageThread } from './MessageThread'
 import { TranscriptScroll } from './transcript-scroll'
+import { TurnErrorNotice } from './TurnErrorNotice'
 import { useInterviewSession } from './useInterviewSession'
 import { WorkspaceHeader } from './WorkspaceHeader'
 
@@ -22,10 +23,38 @@ export function InterviewSession({ sessionId }: { sessionId: number }) {
   const feedback = useFeedback()
   const [printing, setPrinting] = useState(false)
   const controller = useInterviewSession(sessionId, (message) => feedback.notify(message, 'error'))
+  const workspace = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLDivElement>(null)
   const resumes = useQuery({
     queryKey: resumeQueryKeys.list(),
     queryFn: ({ signal }) => fetchResumes(signal),
   })
+  useLayoutEffect(() => {
+    const container = workspace.current
+    const overlay = composer.current
+    if (!container || !overlay) {
+      container?.style.removeProperty('--layout-composer-reserve-block-size')
+      return
+    }
+    const reserve = () => {
+      container.style.setProperty(
+        '--layout-composer-reserve-block-size',
+        `${Math.ceil(overlay.getBoundingClientRect().height)}px`,
+      )
+    }
+    reserve()
+    const observer = new ResizeObserver(reserve)
+    observer.observe(overlay)
+    return () => {
+      observer.disconnect()
+      container.style.removeProperty('--layout-composer-reserve-block-size')
+    }
+  }, [
+    controller.current?.status,
+    controller.current?.summaryReport,
+    controller.failedTurn,
+    controller.showReport,
+  ])
   if (controller.session.isPending)
     return <LoadingState message="正在加载会话…" className="flex-1" />
   if (controller.session.isError || !controller.current)
@@ -71,6 +100,7 @@ export function InterviewSession({ sessionId }: { sessionId: number }) {
           onToggleReport={controller.setShowReport}
         />
         <div
+          ref={workspace}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           data-slot="workspace-active-main"
         >
@@ -88,21 +118,31 @@ export function InterviewSession({ sessionId }: { sessionId: number }) {
           ) : (
             <>
               <MessageThread messages={controller.messages} />
-              <div className="composer-overlay" data-slot="workspace-composer">
-                <InterviewAnswerComposer
-                  sessionId={sessionId}
-                  resumeName={resumeName}
-                  positionName={current.targetPosition ?? '当前岗位'}
-                  modelName={frozenModelLabel(current.model, current.reasoningLevel)}
-                  attachments={current.attachments ?? []}
-                  jdMatched={Boolean(current.jdText?.trim())}
-                  disabled={current.status === 'finished'}
-                  sending={controller.sending}
-                  onSend={controller.send}
-                  onMessage={controller.updateMessage}
-                  onRefresh={controller.refresh}
-                  onError={(message) => feedback.notify(message, 'error')}
-                />
+              <div ref={composer} className="composer-overlay" data-slot="workspace-composer">
+                <div className="mx-auto grid w-full max-w-(--layout-workspace-content-max-inline-size) grid-cols-1 gap-sm">
+                  {controller.failedTurn ? (
+                    <TurnErrorNotice
+                      error={controller.failedTurn.error}
+                      retrying={controller.sending}
+                      onRetry={controller.retryFailedTurn}
+                      onDismiss={controller.dismissFailedTurn}
+                    />
+                  ) : null}
+                  <InterviewAnswerComposer
+                    sessionId={sessionId}
+                    resumeName={resumeName}
+                    positionName={current.targetPosition ?? '当前岗位'}
+                    modelName={frozenModelLabel(current.model, current.reasoningLevel)}
+                    attachments={current.attachments ?? []}
+                    jdMatched={Boolean(current.jdText?.trim())}
+                    disabled={current.status === 'finished'}
+                    sending={controller.sending}
+                    onSend={controller.send}
+                    onMessage={controller.updateMessage}
+                    onRefresh={controller.refresh}
+                    onError={(message) => feedback.notify(message, 'error')}
+                  />
+                </div>
               </div>
             </>
           )}

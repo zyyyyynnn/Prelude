@@ -1008,8 +1008,19 @@ input[type='password']::-webkit-credentials-auto-fill-button {
 }
 
 @utility inset-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-muted);
+  padding: var(--spacing-md);
+}
+
+@utility inset-card-error {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: var(--border-width-default) solid var(--color-error);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-error-soft);
   padding: var(--spacing-md);
 }
 
