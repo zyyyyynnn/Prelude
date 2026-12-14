@@ -2252,7 +2252,11 @@ test('@smoke renders analytics charts and recent-score labels from the React das
               logic: 8,
             },
           ]
-        : [{ category: '容量估算', count: 2, descriptions: ['补充量化依据。'] }]
+        : [
+            { category: '容量估算', count: 2, descriptions: ['补充量化依据。'] },
+            { category: '故障恢复', count: 1, descriptions: ['补充恢复时间目标。'] },
+            { category: '可访问性', count: 1, descriptions: ['补充键盘回归。'] },
+          ]
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -2301,18 +2305,34 @@ test('@smoke renders analytics charts and recent-score labels from the React das
   expect(typography.meta).toMatchObject({ size: '12px', weight: '400' })
   expect(typography.meta.family).toContain('Inter')
 
-  const weaknessLayout = await page.locator('[data-slot="weakness-item"]').evaluate((item) => {
-    const title = item.querySelector<HTMLElement>('[data-slot="weakness-title"]')!
-    const summary = item.querySelector<HTMLElement>('[data-slot="weakness-summary"]')!
-    const descriptions = item.querySelector<HTMLElement>('[data-slot="weakness-descriptions"]')!
-    return {
-      headingLayout: getComputedStyle(title.parentElement!).display,
-      titleLeft: title.getBoundingClientRect().left,
-      summaryLeft: summary.getBoundingClientRect().left,
-      descriptionLeft: descriptions.getBoundingClientRect().left,
-      descriptionListStyle: getComputedStyle(descriptions).listStyleType,
-    }
-  })
+  const chartGrid = await page.locator('[data-slot="chart-grid"]').boundingBox()
+  const weaknessPanel = await page
+    .locator('[data-slot="panel"]')
+    .filter({ has: page.getByRole('heading', { name: '薄弱点列表' }) })
+    .boundingBox()
+  expect(chartGrid).not.toBeNull()
+  expect(weaknessPanel).not.toBeNull()
+  expect(Math.abs(weaknessPanel!.width - chartGrid!.width)).toBeLessThan(1)
+  const weaknessTops = await page
+    .locator('[data-slot="weakness-item"]')
+    .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
+  expect(new Set(weaknessTops).size).toBe(1)
+
+  const weaknessLayout = await page
+    .locator('[data-slot="weakness-item"]')
+    .first()
+    .evaluate((item) => {
+      const title = item.querySelector<HTMLElement>('[data-slot="weakness-title"]')!
+      const summary = item.querySelector<HTMLElement>('[data-slot="weakness-summary"]')!
+      const descriptions = item.querySelector<HTMLElement>('[data-slot="weakness-descriptions"]')!
+      return {
+        headingLayout: getComputedStyle(title.parentElement!).display,
+        titleLeft: title.getBoundingClientRect().left,
+        summaryLeft: summary.getBoundingClientRect().left,
+        descriptionLeft: descriptions.getBoundingClientRect().left,
+        descriptionListStyle: getComputedStyle(descriptions).listStyleType,
+      }
+    })
   expect(weaknessLayout.headingLayout).toBe('grid')
   expect(weaknessLayout.summaryLeft).toBeGreaterThan(weaknessLayout.titleLeft)
   expect(Math.abs(weaknessLayout.descriptionLeft - weaknessLayout.titleLeft)).toBeLessThan(1)
