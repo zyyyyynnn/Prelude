@@ -74,6 +74,7 @@ export function AnalyticsPage() {
             </div>
             <Panel
               layout="card"
+              width="full"
               eyebrow="聚合"
               title="薄弱点列表"
               actions={
@@ -82,26 +83,28 @@ export function AnalyticsPage() {
             >
               <p className="type-lead">按出现频率汇总薄弱点。</p>
               {weaknesses.data?.length ? (
-                weaknesses.data.map((item) => (
-                  <InsetCard data-slot="weakness-item" key={item.category}>
-                    <div className="label-end-grid items-baseline gap-md">
-                      <h3 className="type-subtitle" data-slot="weakness-title">
-                        {item.category}
-                      </h3>
-                      <p className="type-meta" data-slot="weakness-summary">
-                        出现 {item.count} 次
-                      </p>
-                    </div>
-                    <ul
-                      className="type-meta grid gap-xs list-plain"
-                      data-slot="weakness-descriptions"
-                    >
-                      {item.descriptions.map((description) => (
-                        <li key={description}>{description}</li>
-                      ))}
-                    </ul>
-                  </InsetCard>
-                ))
+                <div className="grid grid-cols-1 gap-md lg:grid-cols-2 xl:grid-cols-3">
+                  {weaknesses.data.map((item) => (
+                    <InsetCard data-slot="weakness-item" key={item.category}>
+                      <div className="label-end-grid items-baseline gap-md">
+                        <h3 className="type-subtitle" data-slot="weakness-title">
+                          {item.category}
+                        </h3>
+                        <p className="type-meta" data-slot="weakness-summary">
+                          出现 {item.count} 次
+                        </p>
+                      </div>
+                      <ul
+                        className="type-meta grid gap-xs list-plain"
+                        data-slot="weakness-descriptions"
+                      >
+                        {item.descriptions.map((description) => (
+                          <li key={description}>{description}</li>
+                        ))}
+                      </ul>
+                    </InsetCard>
+                  ))}
+                </div>
               ) : (
                 <EmptyState message="暂无已归纳的薄弱点。" />
               )}
