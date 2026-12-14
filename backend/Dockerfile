@@ -7,8 +7,11 @@ RUN mvn package -Dmaven.test.skip=true -B --no-transfer-progress
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN apt-get update \
+RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
     && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+       libc6 libc-bin locales libc-gconv-modules-extra \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /app prelude
 COPY --from=build /app/target/prelude-backend-1.0.0.jar app.jar
