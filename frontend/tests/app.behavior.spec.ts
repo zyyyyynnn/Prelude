@@ -2401,7 +2401,7 @@ test('@smoke shows a full-screen empty state instead of a clipped workspace', as
   await installApi(page, state)
   await page.goto('/interview')
 
-  await expect(page.getByText('当前窗口过窄，无法完整显示面试工作区。')).toBeVisible()
+  await expect(page.getByText('面试工作区至少需要 721px 宽度。')).toBeVisible()
   await expect(page.locator('.app-sidebar')).toHaveCount(0)
   await expect(page.locator('[data-slot="workspace-composer"]')).toHaveCount(0)
   await expect(page.locator('[data-slot="unsupported-viewport"]')).toBeInViewport()

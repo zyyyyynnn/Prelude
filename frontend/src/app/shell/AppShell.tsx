@@ -37,7 +37,8 @@ export function AppShell() {
       <div className="app-layout">
         <main className="app-layout__main" data-slot="unsupported-viewport">
           <EmptyState
-            message="当前窗口过窄，无法完整显示面试工作区。请将窗口宽度调整到 721px 以上后继续。"
+            title="窗口空间不足"
+            message="面试工作区至少需要 721px 宽度。请扩大浏览器窗口后继续，当前会话不会丢失。"
             className="flex-1"
           />
         </main>

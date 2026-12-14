@@ -528,8 +528,10 @@ html.is-theme-transitioning {
 
 /* @internal src/shared/ui/empty-state.tsx */
 @utility empty-state {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: var(--spacing-md);
   min-height: var(--layout-empty-state-min-block-size);
   padding-block: var(--spacing-lg);
