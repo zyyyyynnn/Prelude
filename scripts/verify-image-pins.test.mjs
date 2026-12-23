@@ -37,16 +37,6 @@ test('rejects an unpinned apt package in a later command segment', () => {
   )
 })
 
-test('rejects apt-global-option and apt variants', () => {
-  for (const run of ['apt-get -y install curl', 'apt-get --only-upgrade install bar=1.0', 'apt install -y curl']) {
-    assert.throws(
-      () => verifyImagePins([{ name: 'Dockerfile', source: `${pinned}\nRUN ${run}\n` }]),
-      /apt package "curl" must be pinned to an exact version|--only-upgrade/,
-      run,
-    )
-  }
-})
-
 test('rejects wildcard and variable apt versions', () => {
   for (const pkg of ['curl=*', 'curl=$CURL_VERSION']) {
     assert.throws(
@@ -86,22 +76,6 @@ test('ignores comments and apt option arguments', () => {
       },
     ]),
   )
-})
-
-test('rejects apt-global options that take an argument', () => {
-  for (const run of [
-    'apt-get -o APT::Acquire::Retries=3 install -y curl',
-    'apt-get -c /tmp/apt.conf install -y curl',
-    'apt-get -a amd64 install -y curl',
-    'apt -o APT::X=Y install -y curl',
-    'apt-get --only-upgrade -c /tmp/apt.conf install bar=1.0',
-  ]) {
-    assert.throws(
-      () => verifyImagePins([{ name: 'Dockerfile', source: `${pinned}\nRUN ${run}\n` }]),
-      /apt package "curl" must be pinned to an exact version|--only-upgrade/,
-      run,
-    )
-  }
 })
 
 test('accepts documented apt option forms with pinned packages', () => {
@@ -157,13 +131,27 @@ test('enumeration covers nested and suffixed Dockerfiles and fails on empty tree
     fs.writeFileSync(path.join(root, 'build', 'Dockerfile'), pinned)
     fs.writeFileSync(path.join(root, 'service.dockerfile'), 'FROM alpine:3.19\n')
     assert.throws(() => verifyImagePins(loadDockerfiles(root)), /service\.dockerfile.*must be pinned/)
+    fs.writeFileSync(path.join(root, 'service.dockerfile'), pinned)
+    fs.writeFileSync(path.join(root, 'Containerfile'), 'FROM alpine:3.19\n')
+    assert.throws(() => verifyImagePins(loadDockerfiles(root)), /Containerfile.*must be pinned/)
+    fs.writeFileSync(path.join(root, 'Containerfile'), pinned)
+    fs.writeFileSync(path.join(root, 'Dockerfile-prod-v2'), 'FROM alpine:3.19\n')
+    assert.throws(() => verifyImagePins(loadDockerfiles(root)), /Dockerfile-prod-v2.*must be pinned/)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('rejects documented argument-taking apt options in global position', () => {
+test('rejects apt global options and variants in global position', () => {
   for (const run of [
+    'apt-get -y install curl',
+    'apt-get --only-upgrade install bar=1.0',
+    'apt install -y curl',
+    'apt-get -o APT::Acquire::Retries=3 install -y curl',
+    'apt-get -c /tmp/apt.conf install -y curl',
+    'apt-get -a amd64 install -y curl',
+    'apt -o APT::X=Y install -y curl',
+    'apt-get --only-upgrade -c /tmp/apt.conf install bar=1.0',
     'apt-get --host-architecture amd64 install -y curl',
     'apt-get -P prof install -y curl',
     'apt-get --build-profiles prof install -y curl',
@@ -174,7 +162,7 @@ test('rejects documented argument-taking apt options in global position', () => 
   ]) {
     assert.throws(
       () => verifyImagePins([{ name: 'Dockerfile', source: `${pinned}\nRUN ${run}\n` }]),
-      /apt package "curl" must be pinned to an exact version/,
+      /apt package "curl" must be pinned to an exact version|--only-upgrade/,
       run,
     )
   }
@@ -233,19 +221,6 @@ test('only-upgrade before a non-install subcommand is not flagged', () => {
       { name: 'Dockerfile', source: `${pinned}\nRUN apt-get install -y foo=1.0 < input\n` },
     ]),
   )
-})
-
-test('enumeration covers Containerfile and multi-segment names', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pins-'))
-  try {
-    fs.writeFileSync(path.join(root, 'Containerfile'), 'FROM alpine:3.19\n')
-    assert.throws(() => verifyImagePins(loadDockerfiles(root)), /Containerfile.*must be pinned/)
-    fs.writeFileSync(path.join(root, 'Containerfile'), pinned)
-    fs.writeFileSync(path.join(root, 'Dockerfile-prod-v2'), 'FROM alpine:3.19\n')
-    assert.throws(() => verifyImagePins(loadDockerfiles(root)), /Dockerfile-prod-v2.*must be pinned/)
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true })
-  }
 })
 
 test('repository Dockerfiles satisfy the pin policy', () => {
