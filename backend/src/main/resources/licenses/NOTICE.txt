@@ -119,7 +119,7 @@ Components:
 - libxxhash0@0.8.3-2build1 — BSD-2-Clause; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/libxxhash0@0.8.3-2build1
 - libzstd1@1.5.7+dfsg-3 — BSD-3-Clause; GPL-2.0-only; Zlib; Expat — pkg:deb/ubuntu/libzstd1@1.5.7+dfsg-3
 - locales@2.43-2ubuntu2.8 — BSD-2-Clause; BSL-1.0; FSFAP; GFDL-1.3-only; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; ISC; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; SunPro; Unicode-DFS-2016; BSD-3-clause-Berkeley; BSD-3-clause-Carnegie; BSD-3-clause-Oracle; BSD-3-clause-WIDE; BSD-like-Spencer; CORE-MATH; Carnegie; DEC; GPL-2+-with-link-exception; IBM; Inner-Net; LGPL-2.1+-with-link-exception; MIT-like-Lord; PCRE; Univ-Coimbra; Public-Domain — pkg:deb/ubuntu/locales@2.43-2ubuntu2.8
-- login.defs@1:4.17.4-2ubuntu3 — BSD-3-Clause; GPL-1.0-only; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/login.defs@1:4.17.4-2ubuntu3
+- login.defs@1:4.17.4-2ubuntu3.2 — BSD-3-Clause; GPL-1.0-only; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/login.defs@1:4.17.4-2ubuntu3.2
 - login@1:4.16.0-2+really2.41.3-3ubuntu2.2 — BSD-2-Clause; BSD-3-Clause; BSD-4-Clause; GPL-2.0-only; GPL-2.0-or-later; GPL-3.0-only; GPL-3.0-or-later; ISC; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later; LGPL-3.0-only; LGPL-3.0-or-later; BSLA; Expat; Public-Domain — pkg:deb/ubuntu/login@1:4.16.0-2+really2.41.3-3ubuntu2.2
 - logsave@1.47.2-3ubuntu4 — 0BSD; Apache-2.0; BSD-3-Clause; GPL-2.0-only; GPL-2.0-or-later; ISC; Kazlib; LGPL-2.0-only; Latex2e; BSD-3-Clause-Variant; BSD-4-Clause-CMU; Expat — pkg:deb/ubuntu/logsave@1.47.2-3ubuntu4
 - mawk@1.3.4.20260129-1 — CC-BY-3.0; GPL-2.0-only; X11 — pkg:deb/ubuntu/mawk@1.3.4.20260129-1
@@ -130,7 +130,7 @@ Components:
 - openssl@3.5.5-1ubuntu3.7 — Apache-2.0; GPL-1.0-only; GPL-1.0-or-later; Artistic-1.0 — pkg:deb/ubuntu/openssl@3.5.5-1ubuntu3.7
 - p11-kit-modules@0.26.2-2 — Apache-2.0; BSD-3-Clause; FSFAP; FSFULLR; GPL-2.0-or-later; GPL-3.0-or-later; ISC; LGPL-2.1-only; LGPL-2.1-or-later; X11; customFSFULLRWD — pkg:deb/ubuntu/p11-kit-modules@0.26.2-2
 - p11-kit@0.26.2-2 — Apache-2.0; BSD-3-Clause; FSFAP; FSFULLR; GPL-2.0-or-later; GPL-3.0-or-later; ISC; LGPL-2.1-only; LGPL-2.1-or-later; X11; customFSFULLRWD — pkg:deb/ubuntu/p11-kit@0.26.2-2
-- passwd@1:4.17.4-2ubuntu3 — BSD-3-Clause; GPL-1.0-only; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/passwd@1:4.17.4-2ubuntu3
+- passwd@1:4.17.4-2ubuntu3.2 — BSD-3-Clause; GPL-1.0-only; GPL-2.0-only; GPL-2.0-or-later — pkg:deb/ubuntu/passwd@1:4.17.4-2ubuntu3.2
 - perl-base@5.40.1-7ubuntu0.4 — Artistic-1.0; Artistic-2.0; Artistic-dist; BSD-3-Clause; BSD-3-clause-GENERIC; BSD-3-clause-with-weird-numbering; BSD-4-clause-POWERDOG; BZIP; DONT-CHANGE-THE-GPL; Expat; FSFAP; GPL-1.0-only; GPL-1.0-or-later; GPL-2.0-only; GPL-2.0-or-later; GPL-3+-WITH-BISON-EXCEPTION; LGPL-2.1-only; REGCOMP; Public-Domain; TEXT-TABS; Unicode; Zlib — pkg:deb/ubuntu/perl-base@5.40.1-7ubuntu0.4
 - pinentry-curses@1.3.2-3ubuntu1 — GPL-2.0-only; GPL-2.0-or-later; LGPL-3.0-only; LGPL-3.0-or-later; X11 — pkg:deb/ubuntu/pinentry-curses@1.3.2-3ubuntu1
 - procps@2:4.0.4-9ubuntu1 — GPL-2.0-only; GPL-2.0-or-later; LGPL-2.0-only; LGPL-2.0-or-later; LGPL-2.1-only; LGPL-2.1-or-later — pkg:deb/ubuntu/procps@2:4.0.4-9ubuntu1
@@ -146,17 +146,6 @@ Components:
 - wget@1.25.0-2ubuntu4.4 — GPL-3.0-or-later — pkg:deb/ubuntu/wget@1.25.0-2ubuntu4.4
 - zlib1g@1:1.3.dfsg+really1.3.1-1ubuntu3.2 — Zlib — pkg:deb/ubuntu/zlib1g@1:1.3.dfsg+really1.3.1-1ubuntu3.2
 - openjdk@21.0.13.1+2-LTS — GPL-2.0-with-classpath-exception — pkg:generic/oracle/openjdk@21.0.13.1+2-LTS
-- github.com/GehirnInc/crypt@v0.0.0-20230320061759-8cc1b52080c5 — BSD-3-Clause — pkg:golang/github.com/GehirnInc/crypt@v0.0.0-20230320061759-8cc1b52080c5
-- github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8 — BSD-3-Clause — pkg:golang/github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8
-- github.com/canonical/pebble@v1.33.3-0.20261021134118-f036f355de35 — BSD-3-Clause — pkg:golang/github.com/canonical/pebble@v1.33.3-0.20261021134118-f036f355de35
-- github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b — BSD-3-Clause — pkg:golang/github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b
-- github.com/gorilla/websocket@v1.5.3 — BSD-3-Clause — pkg:golang/github.com/gorilla/websocket@v1.5.3
-- golang.org/x/sys@v0.48.0 — BSD-3-Clause — pkg:golang/golang.org/x/sys@v0.48.0
-- golang.org/x/term@v0.46.0 — BSD-3-Clause — pkg:golang/golang.org/x/term@v0.46.0
-- gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637 — BSD-3-Clause — pkg:golang/gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637
-- gopkg.in/yaml.v2@v2.4.0 — Apache-2.0 — pkg:golang/gopkg.in/yaml.v2@v2.4.0
-- gopkg.in/yaml.v3@v3.0.1 — Apache-2.0 — pkg:golang/gopkg.in/yaml.v3@v3.0.1
-- stdlib@go1.27.3 — BSD-3-Clause — pkg:golang/stdlib@1.27.3
 - logback-classic@1.5.38 — EPL-2.0; LGPL-2.1-only — pkg:maven/ch.qos.logback/logback-classic@1.5.38
 - logback-core@1.5.38 — EPL-2.0; LGPL-2.1-only — pkg:maven/ch.qos.logback/logback-core@1.5.38
 - anthropic-java-client-okhttp@2.52.0 — MIT — pkg:maven/com.anthropic/anthropic-java-client-okhttp@2.52.0
@@ -276,9 +265,9 @@ Components:
 - poi-ooxml-lite@5.5.1 — Apache-2.0 — pkg:maven/org.apache.poi/poi-ooxml-lite@5.5.1
 - poi-ooxml@5.5.1 — Apache-2.0 — pkg:maven/org.apache.poi/poi-ooxml@5.5.1
 - poi@5.5.1 — Apache-2.0 — pkg:maven/org.apache.poi/poi@5.5.1
-- tomcat-embed-core@11.0.29 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.29
-- tomcat-embed-el@11.0.29 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.29
-- tomcat-embed-websocket@11.0.29 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.29
+- tomcat-embed-core@11.0.30 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.30
+- tomcat-embed-el@11.0.30 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.30
+- tomcat-embed-websocket@11.0.30 — Apache-2.0 — pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.30
 - xmlbeans@5.3.0 — Apache-2.0 — pkg:maven/org.apache.xmlbeans/xmlbeans@5.3.0
 - bcprov-jdk18on@1.85.2 — Bouncy Castle Licence — pkg:maven/org.bouncycastle/bcprov-jdk18on@1.85.2
 - async-generator@4.3.1 — MIT — pkg:maven/org.bsc.async/async-generator@4.3.1

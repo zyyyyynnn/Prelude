@@ -12,7 +12,9 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get install -y --no-install-recommends \
        libc6=2.43-2ubuntu2.8 libc-bin=2.43-2ubuntu2.8 \
        libc-gconv-modules-extra=2.43-2ubuntu2.8 locales=2.43-2ubuntu2.8 \
+       login.defs=1:4.17.4-2ubuntu3.2 passwd=1:4.17.4-2ubuntu3.2 \
     && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/bin/pebble \
     && useradd --system --uid 10001 --home /app prelude
 COPY --from=build /app/target/prelude-backend-1.0.0.jar app.jar
 COPY --from=build /app/src/main/resources/licenses /app/licenses
