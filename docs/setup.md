@@ -90,7 +90,7 @@ git diff --check
 | Job                   | 依赖                                  | 执行顺序                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `detect`              | 无                                    | PR 使用 shell `git diff` 区分代码、Markdown/README/docs 与 `docs/screenshots/**` 证据；push 与手动运行始终按代码变更处理 |
-| `runtime-images`      | `detect` 为代码变更                  | checkout → Java 21/Node 24 → `npm ci` → 并行生成 runtime SBOM → Buildx Bake 并行构建前后端镜像并复用 GHA 层缓存 → 并行生成并双次校验 image SBOM → 许可证与 NOTICE 门禁 → 上传运行时镜像与 SBOM |
+| `runtime-images`      | `detect` 为代码变更                  | checkout → Java 21/Node 24 → 运行时镜像钉版校验 → `npm ci` → 并行生成 runtime SBOM → Buildx Bake 并行构建前后端镜像并复用 GHA 层缓存 → 并行生成并双次校验 image SBOM → 许可证与 NOTICE 门禁 → 上传运行时镜像与 SBOM |
 | `supply-chain`        | `detect` 为代码变更且 `runtime-images` 成功 | 下载四份 SBOM → 校验漏洞例外 → 安装预编译 Grype → 单次更新漏洞库后并行扫描四份 SBOM → 上传漏洞证据 |
 | `backend-tests`       | `detect` 为代码变更                  | 完整历史 checkout → `git diff --check <merge-base> HEAD` → Java 21 → 准备独立空库 → `mvn clean test`；MySQL/Identity/S3/Flyway smoke 均为 `true` |
 | `backend`             | `detect`、`backend-tests`，始终执行   | 必需聚合检查：检测失败或后端测试失败时失败；文档-only 变更在后端测试跳过后成功 |
@@ -105,7 +105,7 @@ PR 连续推送时，旧运行由 `cancel-in-progress` 取消；`main` push 按�
 
 后端 `quality` profile 使用 CycloneDX Maven Plugin 2.9.3 生成 `backend/target/bom.json`，前端使用 `@cyclonedx/cyclonedx-npm` 7.0.1 生成 `frontend/output/sbom.cdx.json`。CI 另用 Syft 1.57.2 从运行镜像生成 `backend/target/image-bom.json` 与 `frontend/output/image-sbom.cdx.json`。四份 SBOM 均为 CycloneDX 1.6；依赖 SBOM 来自 Maven/NPM resolved graph，image SBOM 另含 OS 包。
 
-CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 当前无忽略项（`ignore: []`）；Tomcat 已升至 11.0.30 且不再命中原例外，例外机制保留供未来按批准与到期纪律重新启用，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。确认版本后复现：
+CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 当前无忽略项（`ignore: []`）；例外机制供未来按批准与到期纪律启用，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。确认版本后复现：
 
 ```powershell
 $grype = (Get-Command grype).Source
