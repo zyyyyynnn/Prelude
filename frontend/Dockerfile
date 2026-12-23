@@ -1,10 +1,10 @@
-FROM golang:1.27-alpine AS server-build
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS server-build
 WORKDIR /src
 COPY frontend/server*.go .
 RUN go test server.go server_test.go
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server server.go
 
-FROM node:24-alpine AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund

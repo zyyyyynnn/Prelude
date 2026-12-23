@@ -95,6 +95,9 @@ jobs:
           cat /tmp/backend-sbom.log /tmp/frontend-sbom.log
           exit "$status"
 
+      - name: Verify runtime image pins
+        run: node --test scripts/verify-image-pins.test.mjs && node scripts/verify-image-pins.mjs
+
       - uses: docker/setup-buildx-action@v4.4.1
 
       - name: Build runtime images
