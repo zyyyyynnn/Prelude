@@ -1,5 +1,10 @@
 import { expect, test } from 'vite-plus/test'
-import { buildOptimisticTurn, retryOrSupersedeTarget, shouldAutoStart } from './turn-buffer'
+import {
+  buildOptimisticTurn,
+  failedUserMessage,
+  retryOrSupersedeTarget,
+  shouldAutoStart,
+} from './turn-buffer'
 
 test('a user turn appends optimistic user and assistant rows', () => {
   const built = buildOptimisticTurn([], 'hello', false, 1000)
@@ -39,6 +44,17 @@ test('retries identical content and supersedes changed content', () => {
   expect(retryOrSupersedeTarget(accepted, ' answer ')).toEqual({ retryOfMessageId: 9 })
   expect(retryOrSupersedeTarget(accepted, 'corrected answer')).toEqual({ supersedesMessageId: 9 })
   expect(retryOrSupersedeTarget(undefined, 'answer')).toEqual({})
+})
+
+test('a failed turn resolves its accepted user message after refetch', () => {
+  const messages = [
+    { id: 1, role: 'user' as const, content: 'older answer' },
+    { id: 2, role: 'assistant' as const, content: 'question' },
+    { id: 3, role: 'user' as const, content: 'answer' },
+  ]
+  expect(failedUserMessage(messages, ' answer ')?.id).toBe(3)
+  expect(failedUserMessage(messages, 'missing')).toBeUndefined()
+  expect(failedUserMessage(messages, 'ignored', 1)?.id).toBe(1)
 })
 
 test('auto-start runs once for an empty unfinished session', () => {

@@ -4,13 +4,26 @@ import { fetchSession, finishInterview, streamInterview } from '../api'
 import { interviewQueryKeys } from '../query-keys'
 import type { InterviewMessageRecord, InterviewSessionDetailResponse } from '../types'
 import { applyMessageUpdate } from './message-updates'
-import { buildOptimisticTurn, retryOrSupersedeTarget, shouldAutoStart } from './turn-buffer'
+import {
+  buildOptimisticTurn,
+  failedUserMessage,
+  retryOrSupersedeTarget,
+  shouldAutoStart,
+} from './turn-buffer'
 import { handleInterviewStreamEvent, type SessionReportCache } from './interview-turn-stream'
+
+type FailedTurn = {
+  sessionId: number
+  content: string
+  error: string
+  retryOfMessageId?: number
+}
 
 export function useInterviewSession(sessionId: number, onError: (message: string) => void) {
   const client = useQueryClient()
   const [messages, setMessages] = useState<InterviewMessageRecord[] | null>(null)
   const [showReport, setShowReport] = useState(false)
+  const [failedTurn, setFailedTurn] = useState<FailedTurn | null>(null)
   const abort = useRef<AbortController | null>(null)
   const autoStartedSessionId = useRef<number | null>(null)
   const session = useQuery({
@@ -20,6 +33,7 @@ export function useInterviewSession(sessionId: number, onError: (message: string
   })
   const current = session.data
   const visibleMessages = messages ?? current?.messages ?? []
+  const failedTurnForSession = failedTurn?.sessionId === sessionId ? failedTurn : null
 
   useEffect(
     () => () => {
@@ -77,15 +91,35 @@ export function useInterviewSession(sessionId: number, onError: (message: string
         autoStart,
       )
     },
+    onMutate: () => {
+      setFailedTurn(null)
+    },
     onSuccess: async () => {
+      setFailedTurn(null)
       await session.refetch()
       setMessages(null)
       await client.invalidateQueries({ queryKey: interviewQueryKeys.sessions() })
     },
-    onError: async (error) => {
+    onError: async (error, variables) => {
       if (error.name === 'AbortError') return
-      onError(error.message)
-      await session.refetch()
+      const message = error.message.trim() || '本轮回答失败，请重试'
+      if (variables.autoStart) {
+        onError(message)
+        await session.refetch().catch(() => undefined)
+      } else {
+        const refreshed = await session.refetch().catch(() => undefined)
+        const failed = failedUserMessage(
+          refreshed?.data?.messages ?? current?.messages,
+          variables.content,
+          variables.retryOfMessageId,
+        )
+        setFailedTurn({
+          sessionId,
+          content: variables.content,
+          error: message,
+          retryOfMessageId: failed?.id,
+        })
+      }
       setMessages(null)
     },
   })
@@ -121,6 +155,13 @@ export function useInterviewSession(sessionId: number, onError: (message: string
     },
     onError: (error) => onError(error.message),
   })
+  function retryFailedTurn() {
+    if (!failedTurnForSession || send.isPending) return
+    send.mutate({
+      content: failedTurnForSession.content,
+      retryOfMessageId: failedTurnForSession.retryOfMessageId,
+    })
+  }
   return {
     session,
     current,
@@ -129,9 +170,12 @@ export function useInterviewSession(sessionId: number, onError: (message: string
     setShowReport,
     sending: send.isPending,
     finishing: finish.isPending,
+    failedTurn: failedTurnForSession,
     send: (content: string) => {
       send.mutate({ content, ...retryOrSupersedeTarget(visibleMessages.at(-1), content) })
     },
+    retryFailedTurn,
+    dismissFailedTurn: () => setFailedTurn(null),
     finish: () => finish.mutate(),
     updateMessage,
     refresh: () => void session.refetch(),

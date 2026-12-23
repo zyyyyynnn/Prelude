@@ -11,10 +11,19 @@ export function LoadingState({ message, className }: { message: string; classNam
   )
 }
 
-export function EmptyState({ message, className }: { message: string; className?: string }) {
+export function EmptyState({
+  message,
+  title,
+  className,
+}: {
+  message: string
+  title?: string
+  className?: string
+}) {
   return (
     <div className={cn('empty-state', className)} data-slot="empty-state">
-      {message}
+      {title ? <p className="type-title">{title}</p> : null}
+      <p>{message}</p>
     </div>
   )
 }

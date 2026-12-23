@@ -11,6 +11,7 @@ export function Panel({
   footer,
   layout = 'fill',
   level = 2,
+  width = 'content',
   className,
   bodyClassName,
   children,
@@ -23,6 +24,7 @@ export function Panel({
   footer?: ReactNode
   layout?: 'fill' | 'card'
   level?: 2 | 3
+  width?: 'content' | 'full'
   className?: string
   bodyClassName?: string
   children: ReactNode
@@ -31,7 +33,10 @@ export function Panel({
   const Heading = level === 3 ? 'h3' : 'h2'
   const shell = fill
     ? cn('flex flex-col min-h-0 flex-1', className)
-    : cn('max-w-(--layout-workspace-content-max-inline-size)', className)
+    : cn(
+        width === 'full' ? 'w-full' : 'max-w-(--layout-workspace-content-max-inline-size)',
+        className,
+      )
   const header = (
     <header
       className={cn(

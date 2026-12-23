@@ -31,6 +31,14 @@ export function MessageThread({ messages }: { messages: InterviewMessageRecord[]
             pending={message.role === 'assistant' && !message.content}
           >
             {message.content}
+            {message.role === 'user' && message.assessmentError ? (
+              <span
+                className="type-caption-error block break-words pt-xs"
+                data-slot="assessment-error"
+              >
+                评分未完成：{message.assessmentError}
+              </span>
+            ) : null}
           </MessageBubble>
         ))
       ) : (
