@@ -272,56 +272,6 @@
       "reason": "GCC runtime package."
     },
     {
-      "component": "pkg:golang/github.com/GehirnInc/crypt@v0.0.0-20230320061759-8cc1b52080c5",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/github.com/canonical/pebble@v1.33.3-0.20261021134118-f036f355de35",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/github.com/gorilla/websocket@v1.5.3",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/golang.org/x/sys@v0.48.0",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/golang.org/x/term@v0.46.0",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637",
-      "license": "BSD-3-Clause",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/gopkg.in/yaml.v2@v2.4.0",
-      "license": "Apache-2.0",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
-      "component": "pkg:golang/gopkg.in/yaml.v3@v3.0.1",
-      "license": "Apache-2.0",
-      "reason": "Ubuntu packaged Go dependency."
-    },
-    {
       "component": "pkg:deb/ubuntu/libcrypt1@1:4.5.1-1",
       "license": "LGPL-2.1-or-later",
       "reason": "Ubuntu libcrypt runtime package."

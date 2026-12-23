@@ -105,7 +105,7 @@ PR 连续推送时，旧运行由 `cancel-in-progress` 取消；`main` push 按�
 
 后端 `quality` profile 使用 CycloneDX Maven Plugin 2.9.3 生成 `backend/target/bom.json`，前端使用 `@cyclonedx/cyclonedx-npm` 7.0.1 生成 `frontend/output/sbom.cdx.json`。CI 另用 Syft 1.57.2 从运行镜像生成 `backend/target/image-bom.json` 与 `frontend/output/image-sbom.cdx.json`。四份 SBOM 均为 CycloneDX 1.6；依赖 SBOM 来自 Maven/NPM resolved graph，image SBOM 另含 OS 包。
 
-CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 仅忽略 `CVE-2026-133325`：Prelude 的内嵌 Tomcat 未启用 clustering 或 TLS-PSK，受影响路径不可达；例外记录批准人与批准引用，于 2027-02-28 到期，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。Tomcat 11.0.30 发布到 Maven Central 后须重新评估并移除该例外。确认版本后复现：
+CI 对四份 SBOM 使用同一 Anchore Grype 0.122.1 扫描路径，HIGH/CRITICAL 漏洞阻断，未修复漏洞也计入；扫描步骤不使用 `continue-on-error`。依赖许可证策略覆盖前后端 resolved graph，容器门禁对 OS/Go 包执行显式许可证允许清单，并要求模糊扫描标签使用精确组件的规范许可证映射；backend/frontend NOTICE 与 paper-design 通知实际进入运行镜像。`.grype.yaml` 当前无忽略项（`ignore: []`）；Tomcat 已升至 11.0.30 且不再命中原例外，例外机制保留供未来按批准与到期纪律重新启用，CI 会拒绝缺失批准依据、缺失到期日或已过期的例外。确认版本后复现：
 
 ```powershell
 $grype = (Get-Command grype).Source

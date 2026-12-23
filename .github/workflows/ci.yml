@@ -83,6 +83,9 @@ jobs:
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
+      - name: Verify runtime image pins
+        run: node --test scripts/verify-image-pins.test.mjs && node scripts/verify-image-pins.mjs
+
       - name: Generate runtime SBOMs
         run: |
           mvn --batch-mode -f backend/pom.xml -Pquality cyclonedx:makeBom > /tmp/backend-sbom.log 2>&1 &
@@ -94,9 +97,6 @@ jobs:
           wait "$frontend_pid" || status=1
           cat /tmp/backend-sbom.log /tmp/frontend-sbom.log
           exit "$status"
-
-      - name: Verify runtime image pins
-        run: node --test scripts/verify-image-pins.test.mjs && node scripts/verify-image-pins.mjs
 
       - uses: docker/setup-buildx-action@v4.4.1
 
