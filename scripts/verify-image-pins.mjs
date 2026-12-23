@@ -10,8 +10,10 @@ function isDockerfileName(name) {
   if (/\.(txt|md|json|ya?ml|lock)$/.test(lower)) return false
   return (
     lower === 'dockerfile' ||
-    /^dockerfile[.-][a-z0-9]+$/.test(lower) ||
-    lower.endsWith('.dockerfile')
+    lower === 'containerfile' ||
+    /^(?:dockerfile|containerfile)(?:[._-][a-z0-9]+)*$/.test(lower) ||
+    lower.endsWith('.dockerfile') ||
+    lower.endsWith('.containerfile')
   )
 }
 
@@ -25,11 +27,19 @@ export function loadDockerfiles(root) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const full = path.join(directory, entry.name)
       const relative = path.relative(root, full).split(path.sep).join('/')
-      if (entry.isDirectory() || entry.isSymbolicLink()) {
+      let stat
+      try {
+        stat = fs.statSync(full)
+      } catch {
+        if (isDockerfileName(entry.name)) {
+          throw new Error(`broken symlink where a Dockerfile was expected: ${relative}`)
+        }
+        continue
+      }
+      if (stat.isDirectory()) {
         if (skippedNames.has(entry.name) || skippedPaths.has(relative)) continue
-        if (fs.statSync(full).isDirectory()) walk(full)
-        else if (isDockerfileName(entry.name)) found.push(full)
-      } else if (entry.isFile() && isDockerfileName(entry.name)) {
+        walk(full)
+      } else if (isDockerfileName(entry.name)) {
         found.push(full)
       }
     }
@@ -43,88 +53,107 @@ export function loadDockerfiles(root) {
   }))
 }
 
-const optionArguments = new Set([
-  '-a',
-  '--architecture',
-  '-c',
-  '--config-file',
-  '--default-release',
-  '--dpkg-option',
-  '-o',
-  '--option',
-  '--profiles',
-  '-t',
-  '--target',
-  '--target-release',
-])
-const shortOptionArguments = new Set(['a', 'c', 'o', 't'])
+const argumentOptions = [
+  ['a', 'host-architecture'],
+  ['P', 'build-profiles'],
+  ['S', 'snapshot'],
+  ['c', 'config-file'],
+  ['o', 'option'],
+  ['t', 'target-release'],
+  [null, 'default-release'],
+  [null, 'dpkg-option'],
+]
+const argumentShorts = new Set(argumentOptions.map(([short]) => short).filter(Boolean))
+const argumentLongs = new Set(argumentOptions.map(([, long]) => long))
 
 function isDigestPinned(ref) {
   return /@sha256:[0-9a-f]{64}$/.test(ref)
 }
 
-function consumeOption(tokens, index) {
-  const token = tokens[index]
-  if (!token.includes('=') && optionArguments.has(token)) return index + 1
-  if (/^-[a-zA-Z]+$/.test(token) && token.length > 2) {
-    const last = token[token.length - 1]
-    if (shortOptionArguments.has(last)) return index + 1
-  }
-  return index
+function normalizeToken(token) {
+  return token.replace(/^[\[("']+/, '').replace(/["',)\]]+$/, '')
 }
 
-function aptSegmentPackages(segment, name) {
+function isOnlyUpgradeToken(token) {
+  if (token === '--only-upgrade') return true
+  const match = token.match(/^--only-upgrade=(.*)$/)
+  return Boolean(match) && !/^(?:false|0|no|off)$/i.test(match[1])
+}
+
+function optionArgumentCount(tokens, index) {
+  const token = normalizeToken(tokens[index])
+  if (token.startsWith('--')) {
+    if (token.includes('=')) return 0
+    const name = token.slice(2)
+    if (argumentLongs.has(name)) return 1
+    const matches = [...argumentLongs].filter((long) => long.startsWith(name))
+    return matches.length === 1 ? 1 : 0
+  }
+  if (/^-[a-zA-Z]+$/.test(token)) {
+    const chars = token.slice(1)
+    for (let i = 0; i < chars.length; i += 1) {
+      if (argumentShorts.has(chars[i])) return i === chars.length - 1 ? 1 : 0
+    }
+  }
+  return 0
+}
+
+function verifyAptSegment(segment, name) {
   const tokens = segment.split(/\s+/).filter(Boolean)
-  let start = tokens.findIndex((token) => {
-    const base = token.replace(/^.*\//, '').replace(/^["']|["']$/g, '')
+  const start = tokens.findIndex((token) => {
+    const base = normalizeToken(token).split('/').pop()
     return base === 'apt' || base === 'apt-get'
   })
   if (start < 0) return
   let index = start + 1
   let subcommand
+  let onlyUpgrade = false
   while (index < tokens.length) {
-    const token = tokens[index]
+    const token = normalizeToken(tokens[index])
     if (token.startsWith('#')) return
-    if (token === '--only-upgrade') {
-      throw new Error(`${name}: apt-get install must not use --only-upgrade; pin exact versions`)
-    }
-    if (token.startsWith('--only-upgrade=')) {
-      const value = token.slice('--only-upgrade='.length)
-      if (value !== 'false' && value !== '0') {
-        throw new Error(`${name}: apt-get install must not use --only-upgrade; pin exact versions`)
-      }
+    if (isOnlyUpgradeToken(token)) {
+      onlyUpgrade = true
       index += 1
       continue
     }
     if (token.startsWith('-')) {
-      index = consumeOption(tokens, index) + 1
+      index += 1 + optionArgumentCount(tokens, index)
       continue
     }
-    subcommand = token
+    subcommand = normalizeToken(token)
     index += 1
     break
   }
   if (subcommand !== 'install') return
+  if (onlyUpgrade) {
+    throw new Error(`${name}: apt-get install must not use --only-upgrade; pin exact versions`)
+  }
   while (index < tokens.length) {
-    const token = tokens[index]
+    const token = normalizeToken(tokens[index])
     if (token.startsWith('#')) return
-    if (token === '--only-upgrade' || (token.startsWith('--only-upgrade=') && !/(?:=)(?:false|0)$/.test(token))) {
+    if (isOnlyUpgradeToken(token)) {
       throw new Error(`${name}: apt-get install must not use --only-upgrade; pin exact versions`)
     }
     if (token.startsWith('-')) {
-      index = consumeOption(tokens, index) + 1
+      index += 1 + optionArgumentCount(tokens, index)
       continue
     }
-    if (/^\d*>>?$/.test(token) || /^\d*</.test(token)) {
-      index += /^\d*>>?$/.test(token) ? 2 : 1
+    if (/^\d*>>?$/.test(token) || token === '<' || token === '&>') {
+      index += 2
       continue
     }
-    if (/^\d*>\S+$/.test(token) || token === '2>&1') {
+    if (token.startsWith('<') || token.startsWith('&>') || /^\d*>/.test(token)) {
       index += 1
       continue
     }
-    const pkg = token.replace(/^["']|["']$/g, '')
-    if (pkg.includes('/') || pkg.endsWith('.deb')) {
+    const raw = token.includes('>') ? token.split('>')[0] : token
+    if (raw === '') {
+      index += 1
+      continue
+    }
+    const pkg = normalizeToken(raw)
+    if (pkg.startsWith('#')) return
+    if ((pkg.startsWith('./') || pkg.startsWith('/')) && pkg.endsWith('.deb')) {
       index += 1
       continue
     }
@@ -139,6 +168,13 @@ export function verifyImagePins(files) {
   if (files.length === 0) throw new Error('no Dockerfiles to verify')
   for (const { name, source } of files) {
     const stages = new Set()
+    const checkStageRef = (target, kind) => {
+      const ref = target.replace(/^["']|["']$/g, '')
+      const isStage = stages.has(ref.toLowerCase()) || /^\d+$/.test(ref)
+      if (!isStage && !isDigestPinned(ref)) {
+        throw new Error(`${name}: ${kind} image "${ref}" must be pinned by sha256 digest`)
+      }
+    }
     const lines = source
       .split(/\r?\n/)
       .filter((line) => !line.trim().startsWith('#'))
@@ -158,21 +194,12 @@ export function verifyImagePins(files) {
         if (from[2]) stages.add(from[2].toLowerCase())
         continue
       }
-      for (const ref of trimmed.matchAll(/--from[=\s]([^\s]+)/gi)) {
-        const target = ref[1]
-        const isStage = stages.has(target.toLowerCase()) || /^\d+$/.test(target)
-        if (!isStage && !isDigestPinned(target)) {
-          throw new Error(`${name}: COPY --from image "${target}" must be pinned by sha256 digest`)
-        }
+      for (const ref of trimmed.matchAll(/--from(?:=|\s+)([^\s]+)/gi)) checkStageRef(ref[1], 'COPY --from')
+      for (const ref of trimmed.matchAll(/--mount(?:=|\s+)([^\s]+)/gi)) {
+        const mountFrom = ref[1].match(/(?:^|,)from=([^\s,]+)/i)
+        if (mountFrom) checkStageRef(mountFrom[1], 'RUN --mount from')
       }
-      for (const ref of trimmed.matchAll(/--mount=[^\s]*?from=([^\s,]+)/gi)) {
-        const target = ref[1]
-        const isStage = stages.has(target.toLowerCase()) || /^\d+$/.test(target)
-        if (!isStage && !isDigestPinned(target)) {
-          throw new Error(`${name}: RUN --mount from image "${target}" must be pinned by sha256 digest`)
-        }
-      }
-      for (const segment of trimmed.split(/&&|\|\||;|\|/)) aptSegmentPackages(segment, name)
+      for (const segment of trimmed.split(/&&|\|\||;|\|/)) verifyAptSegment(segment, name)
     }
   }
 }
